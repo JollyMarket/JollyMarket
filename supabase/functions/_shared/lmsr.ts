@@ -190,6 +190,9 @@ export function quoteBuy(q: readonly number[], b: number, i: number, amount: num
   if (!isWholeCents(amount)) throw new LmsrError(`amount must be a whole number of cents, got ${amount}`);
   const tokens = Math.round(amount * TOKEN_SCALE) / TOKEN_SCALE;
   const shares = sharesForSpend(q, b, i, tokens);
+  // Once the other outcomes' prices fall below float precision, shares == tokens: a no-gain buy that
+  // apply_trade's tokens < shares bound would refuse with an opaque message. Say so here instead.
+  if (!(shares > tokens)) throw new LmsrError("that outcome is already priced at 100%, so buying it can't earn anything");
   const next = q.slice();
   next[i] += shares;
   return {

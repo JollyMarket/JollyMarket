@@ -132,10 +132,10 @@ These passed their checks but are behaviours worth knowing; the latest numbers a
   attempts (`MAX_ATTEMPTS`, no backoff); a 27-request mixed storm saw 13–17 busy responses. No state
   is ever corrupted, but a simultaneous crowd sees many "try again" errors. Backoff with jitter or more
   attempts would reduce them.
-- **A buy at an extreme price is rejected with a misleading message.** Once a price is within ~1e-16 of 1,
-  a buy of that outcome yields `shares == tokens` in floating point and `apply_trade` refuses it as
-  `quote outside price bounds`. Nothing is lost (the buy would have gained nothing), but the message is wrong,
-  and the same code path is how a "buy YES 1 at price 1" fails.
+- **A buy at an extreme price is refused (message fixed).** Once a leader is ahead by ~36·b shares (~900 at
+  b = 25) its price is within float precision of 1, a buy yields `shares == tokens`, and `apply_trade`'s
+  `tokens < shares` bound refuses it. `quoteBuy` now raises "that outcome is already priced at 100%, so
+  buying it can't earn anything" (trade panel and Edge Function), instead of `quote outside price bounds`.
 - **Dust positions cannot be sold.** A position worth under one cent is refused (`too small to sell`),
   including when a price swing, not a small holding, made it worthless; it can only be settled by resolution.
 - **Cancel can cost the treasury more than the subsidy bound.** Refunds are `max(0, net cost)` per trader
