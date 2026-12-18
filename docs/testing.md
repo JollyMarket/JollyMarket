@@ -1,0 +1,29 @@
+# Testing strategy
+
+Every code path sits in one of three buckets. The bucket decides whether a test is required to merge.
+
+## Rubric
+
+Score the code path on four questions. Any **yes** on (1) or (2) → *test-critical*. Otherwise two or more **yes** → *test-preferred*. Otherwise *test-optional*.
+
+1. **Money or invariants** — can a bug create, destroy, or misroute tokens, or break conservation / ledger pairing?
+2. **Authorization** — can a bug let a user read or mutate another tenant's (Jolly's) data, or act beyond their role?
+3. **Branching logic** — does it contain non-trivial conditionals, parsing, or state transitions?
+4. **Cheap to isolate** — can it be exercised without a browser, network, or heavy fixtures?
+
+| Bucket | Requirement | Examples |
+|---|---|---|
+| **Test-critical** | Must be tested before merge. Pricing math: 100% line/branch/function coverage enforced by Vitest thresholds. | `lmsr.ts`, trade planning, `apply_trade`, `resolve_market`, `cancel_market`, RLS policies, invite acceptance, role checks |
+| **Test-preferred** | Test when the cost is proportionate; otherwise justify in the PR. | formatting helpers, analytics event validation, form parsing, route guards |
+| **Test-optional** | Covered by browser verification screenshots; no unit test expected. | presentational components, layout, marketing copy, styling |
+
+## Layers
+
+| Layer | Tool | Runs in |
+|---|---|---|
+| Unit (TS) | Vitest + v8 coverage | `npm run test:coverage`, CI `quality` job |
+| Database (SQL, RLS, RPCs) | Vitest + `pg` against a throwaway Postgres with a Supabase auth stub | `npm run test:db`, CI `db` job |
+| Edge Function types | `deno check` | `npm run check:functions`, CI |
+| UI verification | Playwright screenshots | per PR, saved to `verifications/<PR>/` |
+
+Production data is never used by automated tests.
