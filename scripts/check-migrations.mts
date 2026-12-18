@@ -38,7 +38,7 @@ if (base) {
       if (NAME.test(file) && version(file) <= latest) {
         errors.push(`${file}: version must be newer than ${latest}, the latest on ${base}; rename it with a fresh timestamp`);
       }
-    } else {
+    } else if (NAME.test(file)) {
       // Production has already run every migration on the base branch (CI applies them on merge), so an
       // edit would never reach it and would silently drift. Add a new migration instead.
       errors.push(`${file}: changes a migration that ${base} already has (${status}); add a new migration instead`);

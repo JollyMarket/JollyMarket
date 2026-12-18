@@ -6,8 +6,9 @@
 //   (locally: mise exec postgres@17 -- scripts/with-test-db.sh npm run check:drift)
 //
 // Compared, for objects the migrations own (schemas public and storage policies): applied migration
-// versions, functions (body, SECURITY DEFINER, settings, EXECUTE for API roles), tables (RLS, grants
-// to API roles), RLS policies, triggers and the realtime publication.
+// versions, functions (body, signature defaults, language, volatility, SECURITY DEFINER, settings,
+// EXECUTE for API roles), tables (RLS, table and column grants to API roles), RLS policies, triggers
+// and the realtime publication.
 import pg from "pg";
 import { buildReferenceDb, migrationFiles } from "../supabase/tests/reference-db.ts";
 
@@ -21,6 +22,10 @@ const QUERIES: Record<string, string> = {
   function: `
     select format('%s.%s(%s)', n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)) as key,
            json_build_object(
+             'returns', pg_get_function_result(p.oid),
+             'language', (select l.lanname from pg_language l where l.oid = p.prolang),
+             'volatility', p.provolatile,
+             'defaults', pg_get_expr(p.proargdefaults, 0),
              'security_definer', p.prosecdef,
              'settings', p.proconfig,
              'body_md5', md5(p.prosrc),
@@ -39,6 +44,16 @@ const QUERIES: Record<string, string> = {
                select coalesce(json_agg(priv order by priv), '[]'::json)
                from unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) priv
                where has_table_privilege(r, c.oid, priv)
+             )) from unnest($1::text[]) r),
+             -- Column-level grants (e.g. UPDATE on two profiles columns) don't show in has_table_privilege.
+             'column_grants', (select json_object_agg(r, (
+               select coalesce(json_object_agg(priv, cols), '{}'::json) from (
+                 select priv, json_agg(a.attname order by a.attnum) as cols
+                 from unnest(array['SELECT','INSERT','UPDATE','REFERENCES']) priv
+                 join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+                 where has_column_privilege(r, c.oid, a.attnum, priv) and not has_table_privilege(r, c.oid, priv)
+                 group by priv
+               ) per_priv
              )) from unnest($1::text[]) r)
            )::text as value
     from pg_class c join pg_namespace n on n.oid = c.relnamespace

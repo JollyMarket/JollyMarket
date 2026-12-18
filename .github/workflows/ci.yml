@@ -102,7 +102,9 @@ jobs:
           version: 2.114.0
       - name: Production connection string
         run: |
+          # Check both secrets before touching production, so a deploy never stops half-way.
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::secret SUPABASE_DB_PASSWORD is not set"; exit 1; }
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::secret SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
           password=$(jq -rn --arg p "$SUPABASE_DB_PASSWORD" '$p|@uri')
           echo "::add-mask::$password"
           echo "PROD_DATABASE_URL=postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres" >> "$GITHUB_ENV"
@@ -110,7 +112,6 @@ jobs:
         run: supabase db push --db-url "$PROD_DATABASE_URL"
       - name: Deploy Edge Functions
         run: |
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::secret SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
           for entry in supabase/functions/*/index.ts; do
             name=$(basename "$(dirname "$entry")")
             supabase functions deploy "$name" --use-api --project-ref "$SUPABASE_PROJECT_REF"

@@ -119,7 +119,7 @@ Signup collects a required, case-preserving `display_name` (1–60 characters, n
 Merging used to depend on someone running `supabase db push` by hand. #19's migration reused version 700, the push failed, and #20's renumbered fix was never applied. Separately, five grants and function bodies changed in production outside migrations (#24). Now:
 - **PR check:** `check:migrations` requires unique versions, requires new versions to sort after main's latest (`db push` refuses out-of-order versions), and fails on edits to migrations already on main, because production would never re-run them.
 - **Deploy:** on `main`, the `deploy` job (after lint, types, unit and DB tests) runs `supabase db push` and then deploys every Edge Function. It runs one at a time and is never cancelled.
-- **Drift check:** `check:drift` builds the migrations on a fresh Postgres and compares production with it (read-only): applied versions, function bodies, settings and `EXECUTE` for the API roles, table grants and RLS, policies, triggers and the realtime publication. It runs after every deploy and daily.
+- **Drift check:** `check:drift` builds the migrations on a fresh Postgres and compares production with it (read-only): applied versions, functions (body, defaults, language, volatility, settings, `EXECUTE` for the API roles), table and column grants, RLS, policies, triggers and the realtime publication. It runs after every deploy and daily.
 - **Stub fidelity:** the stub now mirrors Supabase's default privileges on `public`, so DB tests see the grants production does.
 - **Ordering:** Vercel still deploys the web app on its own, so a migration must work with the app version already live (expand first, contract in a later PR).
 
