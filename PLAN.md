@@ -83,4 +83,5 @@ Relative times and close-time checks render from a server-provided `serverNow`, 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
 - `RESEND_API_KEY` + DNS records for `jollymarket.fyi` (Porkbun) — owner. Until then: Supabase's default mailer only delivers to the project team's addresses and rejects custom templates, so magic links / password resets don't reach real users and the branded templates in `supabase/templates/` stay commented out in `config.toml`. Email + password sign-up works without email.
-- Apex/`www` DNS at Porkbun pointing at Vercel — owner.
+- Apex/`www` DNS at Porkbun pointing at Vercel — owner. Either switch nameservers to `ns1.vercel-dns.com` / `ns2.vercel-dns.com` (then all records, including Resend's, can be managed with `vercel dns`), or add `A @ 76.76.21.21` and `CNAME www cname.vercel-dns.com`. Until then production is only reachable at the Vercel URL behind Vercel Authentication.
+- Deferred ideas: OAuth providers once credentials exist; leaving a Jolly; rate limiting `track_event`; server-side pagination past ~1000 trades per Jolly (ADR-015).
