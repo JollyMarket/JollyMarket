@@ -76,13 +76,13 @@ sequenceDiagram
   R->>UI: write-up (markdown) + files
   loop each file
     UI->>UI: sha256 in browser
-    UI->>S: upload <jolly>/<market>/<uuid>-<name> (RLS: evidence_path_writable)
+    UI->>S: upload jolly/market/uuid-name (RLS: evidence_path_writable)
     UI->>DB: rpc add_resolution_evidence(path, name, type, size, sha256)
   end
   R->>UI: pick winner, confirm
   UI->>DB: rpc resolve_market(market, winner, writeup)
-  DB->>DB: lock market; pay round(shares,2) per winning position from market account
-  DB->>DB: sweep market account → treasury; insert resolution; status=resolved
+  DB->>DB: lock market, pay round(shares, 2) per winning position from market account
+  DB->>DB: sweep market account to treasury, insert resolution, status = resolved
   DB-)UI: Realtime: markets, resolutions, accounts
 ```
 
