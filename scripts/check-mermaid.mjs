@@ -12,7 +12,7 @@ const files = process.argv.slice(2).length
   : ["README.md", "PLAN.md", "PRD.md", ...readdirSync("docs").filter((f) => f.endsWith(".md")).map((f) => `docs/${f}`)];
 
 const blocks = files.flatMap((file) =>
-  [...readFileSync(file, "utf8").matchAll(/```mermaid\n([\s\S]*?)```/g)].map((m, i) => ({ file, index: i + 1, code: m[1] })),
+  [...readFileSync(file, "utf8").matchAll(/```mermaid\r?\n([\s\S]*?)```/g)].map((m, i) => ({ file, index: i + 1, code: m[1] })),
 );
 
 const browser = await chromium.launch();
