@@ -20,6 +20,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 10 | Feature: Standings | `feat/standings` | in review |
 | 11 | Synthetic end-to-end correctness suite (against prod) | `feat/e2e-synthetic` | done (#11); first run 712/716 checks, bug it found fixed in #12 |
 | 12 | Branded email via Resend SMTP | `chore/email-resend` | blocked: nameservers + Resend admin key |
+| 13 | Liquidity (b) sweep + concurrency/saturation stress runs (against prod) | `test/liquidity-and-stress` | in review |
 
 ## Feature: Standings
 

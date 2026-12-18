@@ -12,6 +12,33 @@ export interface Feature {
   title: string;
 }
 
+const OPS: Feature[] = [
+  { id: "ops:cleanup", area: "ops", title: "Evidence removal + purge_synthetic_jolly + purge_synthetic_users" },
+  { id: "ops:audit", area: "ops", title: "Read-only artifact audit: zero rows left" },
+];
+
+/**
+ * Features of the standalone API-level runs (`e2e/b-sweep.ts`, `e2e/stress.ts`), each scoped to its
+ * own report. The full suite's matrix below is unchanged, so `edge:trade-stale-retry` stays listed as
+ * uncovered there while `npm run e2e:stress` covers it.
+ */
+export const B_SWEEP_FEATURES: readonly Feature[] = [
+  { id: "lmsr:b-sweep", area: "lmsr", title: "Identical trade script at b = 5/25/100/400: replay matches, market-maker loss ≤ b·ln 2, smaller moves at larger b" },
+  ...OPS,
+];
+
+export const STRESS_FEATURES: readonly Feature[] = [
+  { id: "edge:trade-stale-retry", area: "edge", title: "trade stale-quote retry under concurrency" },
+  { id: "inv:concurrent-buys", area: "invariant", title: "Parallel buys on one market serialize: version = successes, q = Σ shares, same prices as a serial replay" },
+  { id: "inv:double-spend", area: "invariant", title: "Parallel buys by one user can never overspend the balance" },
+  { id: "inv:oversell", area: "invariant", title: "Parallel sells by one user can never sell more than held" },
+  { id: "inv:storm", area: "invariant", title: "Mixed buy/sell storm on both outcomes keeps every money and position invariant" },
+  { id: "lmsr:saturation", area: "lmsr", title: "Prices ≈ 0/1 (b = 1, 5; binary and 3-outcome): finite quotes, clean rejections, no side effects" },
+  { id: "lmsr:dust", area: "lmsr", title: "Cent boundaries: 0.01 round trip, exact-balance buy, balance + 0.01 → 402, share epsilon" },
+  { id: "settle:saturated", area: "settlement", title: "Resolve and cancel saturated markets: payouts, sweep to 0, Σ = 0, loss ≤ subsidy" },
+  ...OPS,
+];
+
 export const FEATURES: readonly Feature[] = [
   // Routes and gates
   { id: "route:signup", area: "route", title: "/signup creates an account (plain and via invite next=)" },
