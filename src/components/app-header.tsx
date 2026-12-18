@@ -162,7 +162,8 @@ function AccountMenu({ username }: { username: string }) {
             type="button"
             className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-2"
             onClick={async () => {
-              await createClient().auth.signOut();
+              // Local scope: signing out here must not end the user's sessions on other devices.
+              await createClient().auth.signOut({ scope: "local" });
               router.replace("/");
               router.refresh();
             }}

@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { EvidenceList, type Evidence } from "@/components/evidence-list";
+import { Markdown } from "@/components/markdown";
+import { createClient } from "@/lib/supabase/client";
 import { formatChance, formatRelative, formatShares, formatTokens } from "@/lib/format";
 import { holdings, marketPrices, marketVolume, outcomesOf, tradesOf, type BoardState, type Market } from "@/lib/board";
 import { PriceChart } from "./price-chart";
@@ -19,7 +23,7 @@ interface Props {
 }
 
 /** Market detail: centered dialog on desktop, full-screen sheet on mobile. URL-driven (?m=<id>). */
-export function MarketModal({ state, market, initialOutcomeId, me, now, onClose, onTraded }: Props) {
+export function MarketModal({ state, market, initialOutcomeId, me, now, canResolve, jollyId, onClose, onTraded }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const outs = outcomesOf(state, market.id);
   const ps = marketPrices(state, market.id);
@@ -31,6 +35,23 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, onClose,
     const m = state.members[id];
     return m ? m.displayName || m.username : "someone";
   };
+
+  const [evidence, setEvidence] = useState<Evidence[]>([]);
+  useEffect(() => {
+    if (market.status !== "resolved") return;
+    let cancelled = false;
+    void createClient()
+      .from("resolution_evidence")
+      .select("id, storage_path, file_name, content_type, size_bytes, sha256, created_at")
+      .eq("market_id", market.id)
+      .order("created_at")
+      .then(({ data }) => {
+        if (!cancelled && data) setEvidence(data);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [market.id, market.status]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -103,7 +124,17 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, onClose,
                 <p className="font-semibold text-pine">
                   ✓ Resolved {winner.label} · {formatRelative(resolution.resolved_at, now)} by {name(resolution.resolved_by)}
                 </p>
-                {resolution.writeup_md ? <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{resolution.writeup_md}</p> : null}
+                {resolution.writeup_md ? (
+                  <div className="mt-3">
+                    <Markdown>{resolution.writeup_md}</Markdown>
+                  </div>
+                ) : null}
+                {evidence.length ? (
+                  <div className="mt-4">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Evidence</h3>
+                    <EvidenceList items={evidence} />
+                  </div>
+                ) : null}
               </section>
             ) : null}
             {market.status === "cancelled" ? (
@@ -115,8 +146,17 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, onClose,
 
             <section>
               <div className="flex items-baseline gap-3">
-                <span className="num font-display text-4xl font-semibold">{formatChance(outs.length === 2 ? ps[0] : ps[lead])}</span>
-                <span className="text-sm text-muted">{outs.length === 2 ? `chance of ${outs[0]?.label}` : `${outs[lead]?.label} leads`}</span>
+                {winner ? (
+                  <>
+                    <span className="font-display text-4xl font-semibold">{winner.label}</span>
+                    <span className="text-sm text-muted">won · chart shows trading until settlement</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="num font-display text-4xl font-semibold">{formatChance(outs.length === 2 ? ps[0] : ps[lead])}</span>
+                    <span className="text-sm text-muted">{outs.length === 2 ? `chance of ${outs[0]?.label}` : `${outs[lead]?.label} leads`}</span>
+                  </>
+                )}
               </div>
               <div className="mt-3">
                 <PriceChart outcomes={outs} b={market.b} trades={trades} start={market.created_at} now={now} />
@@ -181,6 +221,15 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, onClose,
               now={now}
               onTraded={onTraded}
             />
+            {canResolve && market.status === "open" ? (
+              <Link
+                href={`/j/${jollyId}/m/${market.id}/resolve`}
+                className="block rounded-2xl border border-line bg-surface p-4 text-sm font-semibold hover:bg-surface-2"
+              >
+                Resolve or cancel this market →
+                <span className="mt-0.5 block text-xs font-normal text-muted">You can settle it as the {"Jolly's creator or the market's author"}.</span>
+              </Link>
+            ) : null}
             {myPositions.length ? (
               <section className="rounded-2xl border border-line bg-surface p-4 text-sm">
                 <h3 className="font-semibold">Your position</h3>

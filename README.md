@@ -10,7 +10,7 @@ Live at **https://jollymarket.fyi**.
 - Every member of a Jolly starts with 100 tokens for that Jolly. No top-ups — spend wisely.
 - Market makers (the Jolly creator, plus anyone they appoint) create markets.
 - Buying YES moves the YES price up; prices are probabilities.
-- The Jolly creator or the market's author resolves it with a write-up and evidence. Winning shares pay 1 token each.
+- The Jolly creator or the market's author resolves it with a markdown write-up and timestamped, fingerprinted evidence. Winning shares pay 1 token each; ambiguous markets can be cancelled with refunds.
 
 ## Stack
 
