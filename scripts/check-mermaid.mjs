@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Renders every ```mermaid block in the given markdown files (default: README, PLAN, PRD, docs/) with the
-// mermaid package in headless Chromium and fails on any parse/render error — what GitHub would show broken.
+// GitHub-compatible Mermaid 11 package in headless Chromium and fails on any parse/render error. Keep the
+// devDependency on that major: newer parsers accept sequence-diagram syntax that GitHub still rejects.
 // Usage: node scripts/check-mermaid.mjs [files...]
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
