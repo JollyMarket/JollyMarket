@@ -22,7 +22,7 @@ Score the code path on four questions. Any **yes** on (1) or (2) → *test-criti
 | Layer | Tool | Runs in |
 |---|---|---|
 | Unit (TS) | Vitest + v8 coverage | `npm run test:coverage`, CI `quality` job |
-| Database (SQL, RLS, RPCs) | Vitest + `pg` against a throwaway Postgres with a Supabase auth stub | `npm run test:db`, CI `db` job (lands with the schema PR) |
+| Database (SQL, RLS, RPCs) | Vitest + `pg` against a throwaway Postgres with a Supabase auth stub | `npm run test:db` (local: `mise exec postgres@17 -- npm run test:db`), CI `db` job |
 | Edge Function types | `deno check` | `npm run check:functions`, CI (lands with the first Edge Function) |
 | UI verification | Playwright screenshots | per PR, saved to `verifications/<PR>/` |
 
