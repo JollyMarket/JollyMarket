@@ -4,6 +4,7 @@ import { Movement, Sparkline } from "@/components/sparkline";
 import { TrackOnMount } from "@/components/track";
 import { buttonClass } from "@/components/ui";
 import { formatTokens } from "@/lib/format";
+import { identityName } from "@/lib/identity";
 import { loadJollyShell } from "@/lib/jolly-shell";
 import { callRecord, gapToNext, netWorthSeries, rankMovement, standingsAt, type Standing } from "@/lib/standings";
 import { loadCurrentStandings, loadStandingsHistory } from "@/lib/standings-data";
@@ -14,7 +15,7 @@ const PERIODS = { "24h": 86_400_000, "7d": 7 * 86_400_000 } as const;
 type Period = keyof typeof PERIODS;
 
 const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
-const who = (s: Pick<Standing, "displayName" | "username">) => s.displayName || s.username;
+const who = (s: Pick<Standing, "displayName" | "username">) => identityName(s);
 
 export default async function StandingsPage({ params, searchParams }: PageProps<"/j/[jollyId]/standings">) {
   const { jollyId } = await params;

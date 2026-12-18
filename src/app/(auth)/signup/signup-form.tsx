@@ -18,12 +18,17 @@ export function SignupForm({ next }: { next: string }) {
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
-    const username = String(form.get("username") ?? "").trim().toLowerCase();
+    const displayName = String(form.get("displayName") ?? "").trim();
+    if (!displayName || displayName.length > 60) {
+      setError("Display name must be 1–60 characters and cannot be blank.");
+      setBusy(false);
+      return;
+    }
     const { data, error } = await createClient().auth.signUp({
       email: String(form.get("email")),
       password: String(form.get("password")),
       options: {
-        data: username ? { username } : {},
+        data: { display_name: displayName },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     });
@@ -53,12 +58,14 @@ export function SignupForm({ next }: { next: string }) {
       <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Field
-          label="Username"
-          name="username"
-          autoComplete="username"
-          pattern="[a-zA-Z0-9_]{3,24}"
-          placeholder="optional"
-          hint="3–24 letters, numbers or underscores. We'll pick one if you skip it."
+          label="Display Name"
+          name="displayName"
+          autoComplete="name"
+          required
+          minLength={1}
+          maxLength={60}
+          placeholder="Dario A."
+          hint="1–60 characters. This is the name your Jolly will see."
         />
         <Field label="Password" name="password" type="password" autoComplete="new-password" required minLength={8} hint="At least 8 characters." />
         {error ? <Alert>{error}</Alert> : null}

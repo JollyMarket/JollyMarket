@@ -1,12 +1,12 @@
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Config } from "./env";
-import { emailOf, randomPassword, usernameOf, type Persona } from "./ids";
+import { displayNameOf, emailOf, randomPassword, type Persona } from "./ids";
 
 export interface Actor {
   persona: Persona;
   email: string;
-  username: string;
+  displayName: string;
   password: string;
   anonId: string;
   ctx: BrowserContext;
@@ -53,7 +53,7 @@ export async function newActor(browser: Browser, cfg: Config, runId: string, per
     dialogs.push(d.message());
     void d.accept();
   });
-  return { persona, email: emailOf(runId, persona), username: usernameOf(runId, persona), password: randomPassword(), anonId, ctx, page, dialogs };
+  return { persona, email: emailOf(runId, persona), displayName: displayNameOf(runId, persona), password: randomPassword(), anonId, ctx, page, dialogs };
 }
 
 export async function launch(cfg: Config): Promise<Browser> {
@@ -84,12 +84,12 @@ export function tracking(page: Page, event: string): Promise<void> {
 }
 
 /** Fills the /signup form (plain or with `?next=`) and waits for the post-signup landing. */
-export async function signUp(page: Page, a: { email: string; username: string; password: string }, opts: { next?: string } = {}): Promise<void> {
+export async function signUp(page: Page, a: { email: string; displayName: string; password: string }, opts: { next?: string } = {}): Promise<void> {
   const url = opts.next ? `/signup?next=${encodeURIComponent(opts.next)}` : "/signup";
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await hydrated(page, 'input[name="email"]');
   await page.fill('input[name="email"]', a.email);
-  await page.fill('input[name="username"]', a.username);
+  await page.fill('input[name="displayName"]', a.displayName);
   await page.fill('input[name="password"]', a.password);
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/signup"), { timeout: 60_000 }), page.getByRole("button", { name: "Create account" }).click()]);
 }

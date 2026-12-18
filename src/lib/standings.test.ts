@@ -21,7 +21,7 @@ const member = (userId: string, username: string, balance: number, accountId = `
 });
 
 describe("rankStandings", () => {
-  it("uses competition ranking with ties to the cent and username order", () => {
+  it("uses competition ranking with ties to the cent and username order when display names are absent", () => {
     const r = rankStandings([
       { username: "cara", netWorth: 90 },
       { username: "abe", netWorth: 110.004 },
@@ -34,6 +34,15 @@ describe("rankStandings", () => {
       ["cara", 3],
       ["dan", 4],
     ]);
+  });
+
+  it("orders tied rows by display name, with usernames breaking duplicate-name ties", () => {
+    const r = rankStandings([
+      { username: "aaa", displayName: "Zed", netWorth: 100 },
+      { username: "zzz", displayName: "Dario A.", netWorth: 100 },
+      { username: "mmm", displayName: "Dario A.", netWorth: 100 },
+    ]);
+    expect(r.map((x) => x.username)).toEqual(["mmm", "zzz", "aaa"]);
   });
 });
 

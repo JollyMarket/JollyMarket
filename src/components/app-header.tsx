@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 export interface AppHeaderProps {
   jolly?: { id: string; name: string };
   myJollies: { id: string; name: string }[];
-  username: string;
+  displayName: string;
   balance?: number;
   isMarketMaker?: boolean;
   /** Your standing in the current Jolly. */
@@ -18,7 +18,7 @@ export interface AppHeaderProps {
 }
 
 /** Top bar for signed-in pages: logo, Jolly switcher, section nav, balance, account menu. */
-export function AppHeader({ jolly, myJollies, username, balance, isMarketMaker, rank }: AppHeaderProps) {
+export function AppHeader({ jolly, myJollies, displayName, balance, isMarketMaker, rank }: AppHeaderProps) {
   const pathname = usePathname();
   const base = jolly ? `/j/${jolly.id}` : null;
   const nav = base
@@ -70,7 +70,7 @@ export function AppHeader({ jolly, myJollies, username, balance, isMarketMaker, 
               <span className="font-normal text-muted">/{rank.of}</span>
             </Link>
           ) : null}
-          <AccountMenu username={username} />
+          <AccountMenu displayName={displayName} />
         </div>
       </div>
       {nav.length ? (
@@ -152,7 +152,7 @@ function JollySwitcher({ current, all }: { current: { id: string; name: string }
   );
 }
 
-function AccountMenu({ username }: { username: string }) {
+function AccountMenu({ displayName }: { displayName: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
@@ -166,11 +166,11 @@ function AccountMenu({ username }: { username: string }) {
         onClick={() => setOpen((o) => !o)}
         className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-sm font-semibold uppercase"
       >
-        {username.slice(0, 1) || "?"}
+        {displayName.slice(0, 1) || "?"}
       </button>
       {open ? (
         <div role="menu" className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
-          <p className="px-3 py-2 text-xs text-muted">@{username}</p>
+          <p className="truncate px-3 py-2 text-xs text-muted" title={displayName}>{displayName}</p>
           <button
             role="menuitem"
             type="button"

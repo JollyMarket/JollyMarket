@@ -517,20 +517,20 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
-          display_name: string | null
+          display_name: string
           id: string
           username: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          display_name?: string | null
+          display_name: string
           id: string
           username: string
         }
         Update: {
           created_at?: string
-          display_name?: string | null
+          display_name?: string
           id?: string
           username?: string
         }

@@ -1,12 +1,13 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { identityName } from "@/lib/identity";
 import { loadCurrentStandings } from "@/lib/standings-data";
 import { createClient } from "@/lib/supabase/server";
 
 export interface JollyShell {
   userId: string;
-  username: string;
+  displayName: string;
   jolly: { id: string; name: string; description: string | null; creatorId: string; memberCap: number };
   role: "owner" | "member";
   balance: number;
@@ -33,7 +34,7 @@ export const loadJollyShell = cache(async (jollyId: string): Promise<JollyShell>
       .select("jolly_id, role, accounts(balance), jollies(id, name, description, creator_id, member_cap)")
       .eq("user_id", userId)
       .order("joined_at"),
-    supabase.from("profiles").select("username").eq("id", userId).single(),
+    supabase.from("profiles").select("username, display_name").eq("id", userId).single(),
     supabase.rpc("is_market_maker", { p_jolly: jollyId, p_user: userId }),
   ]);
   const standings = await loadCurrentStandings(jollyId);
@@ -42,7 +43,7 @@ export const loadJollyShell = cache(async (jollyId: string): Promise<JollyShell>
   if (!here?.jollies) notFound();
   return {
     userId,
-    username: profile?.username ?? "",
+    displayName: identityName({ displayName: profile?.display_name, username: profile?.username }, ""),
     jolly: {
       id: here.jollies.id,
       name: here.jollies.name,

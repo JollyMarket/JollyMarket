@@ -11,7 +11,6 @@ import { LocalDate } from "./local-date";
 interface MakerCandidate {
   userId: string;
   name: string;
-  username: string;
   /** Live grant, if any; `expiresAt: null` = permanent. */
   grant: { expiresAt: string | null } | null;
 }
@@ -79,12 +78,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
     <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="truncate font-semibold">
-            {member.name}
-            {member.username && member.username !== member.name ? (
-              <span className="ml-2 text-sm font-normal text-muted">@{member.username}</span>
-            ) : null}
-          </p>
+          <p className="truncate font-semibold">{member.name}</p>
           <p className="text-xs text-muted">
             {!member.grant ? (
               "Not a market maker"

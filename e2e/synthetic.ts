@@ -215,7 +215,7 @@ async function runScenario(cfg: Config): Promise<number> {
       return id;
     };
     const uid = (p: Persona) => userIdOf(h, jq, state, actors[p]);
-    const nameOf = (p: Persona) => actors[p].username;
+    const nameOf = (p: Persona) => actors[p].displayName;
 
     /** Runs a step; `critical` aborts the scenario (cleanup still runs in `finally`). */
     const step = async (id: string, title: string, covers: string[], fn: () => Promise<void>, opts?: StepOptions) => {
@@ -228,7 +228,7 @@ async function runScenario(cfg: Config): Promise<number> {
       await owner.page.goto("/signup", { waitUntil: "domcontentloaded" });
       await hydrated(owner.page, 'input[name="email"]');
       await owner.page.fill('input[name="email"]', owner.email);
-      await owner.page.fill('input[name="username"]', owner.username);
+      await owner.page.fill('input[name="displayName"]', owner.displayName);
       await owner.page.fill('input[name="password"]', owner.password);
       const tr = tracking(owner.page, "signup_completed");
       await Promise.all([
@@ -240,8 +240,8 @@ async function runScenario(cfg: Config): Promise<number> {
       h.check("landed on /app", new URL(owner.page.url()).pathname, "/app");
       h.check("empty state copy shown", body.includes("Start your first Jolly"), true);
       const ownerId = await uid("owner");
-      const profile = await db.one<{ username: string }>("select username from public.profiles where id = $1", [ownerId]);
-      h.check("profile username = requested username", profile.username, owner.username);
+      const profile = await db.one<{ display_name: string }>("select display_name from public.profiles where id = $1", [ownerId]);
+      h.check("profile display_name = requested display name", profile.display_name, owner.displayName);
       const user = await db.one<{ email: string }>("select email from auth.users where id = $1", [ownerId]);
       h.check("auth email recorded", user.email, owner.email);
     }, { critical: true });
@@ -342,7 +342,7 @@ async function runScenario(cfg: Config): Promise<number> {
       await a.page.waitForURL((u) => u.pathname === "/signup" && u.searchParams.get("next") === `/invite/${url.split("/invite/")[1]}`, { timeout: 30_000 });
       await hydrated(a.page, 'input[name="email"]');
       await a.page.fill('input[name="email"]', a.email);
-      await a.page.fill('input[name="username"]', a.username);
+      await a.page.fill('input[name="displayName"]', a.displayName);
       await a.page.fill('input[name="password"]', a.password);
       const tr = tracking(a.page, "signup_completed");
       await Promise.all([
@@ -490,7 +490,7 @@ async function runScenario(cfg: Config): Promise<number> {
         await outsider.page.goto("/signup", { waitUntil: "domcontentloaded" });
         await hydrated(outsider.page, 'input[name="email"]');
         await outsider.page.fill('input[name="email"]', outsider.email);
-        await outsider.page.fill('input[name="username"]', outsider.username);
+        await outsider.page.fill('input[name="displayName"]', outsider.displayName);
         await outsider.page.fill('input[name="password"]', outsider.password);
         const tr = tracking(outsider.page, "signup_completed");
         await Promise.all([
@@ -516,12 +516,12 @@ async function runScenario(cfg: Config): Promise<number> {
       async () => {
         await owner.page.goto(`/j/${jollyId()}/members`, { waitUntil: "domcontentloaded" });
         await hydrated(owner.page, `select[id^="mm-duration-"]`);
-        const row = owner.page.locator("li", { hasText: alice.username }).filter({ has: owner.page.locator("select") });
+        const row = owner.page.locator("li", { hasText: alice.displayName }).filter({ has: owner.page.locator("select") });
         h.check("alice appear in market-maker panel", await row.count(), 1);
         await row.locator("select").selectOption("7d");
         const tr = tracking(owner.page, "market_maker_granted");
         await row.getByRole("button", { name: "Grant", exact: true }).click();
-        await owner.page.waitForFunction((sel) => [...document.querySelectorAll("li")].some((li) => li.textContent?.includes(sel) && li.textContent.includes("Market maker until")), alice.username, { timeout: 30_000 });
+        await owner.page.waitForFunction((sel) => [...document.querySelectorAll("li")].some((li) => li.textContent?.includes(sel) && li.textContent.includes("Market maker until")), alice.displayName, { timeout: 30_000 });
         await tr;
         const aliceId = await uid("alice");
         const grants = await jq.grants(jollyId(), aliceId);
@@ -843,7 +843,10 @@ async function runScenario(cfg: Config): Promise<number> {
         const outs = await jq.outcomes(marketId("binary"));
         const positions = (await jq.positions(marketId("binary"))).filter((p) => p.shares > 0.005);
         const users = await jq.members(jollyId());
-        const uname = (id: string) => users.find((m) => m.user_id === id)?.username ?? "?";
+        const uname = (id: string) => {
+          const user = users.find((m) => m.user_id === id);
+          return user?.display_name || user?.username || "?";
+        };
         const cards = await dialog.locator("section", { has: owner.page.getByRole("heading", { name: "Who's holding" }) }).locator("div.rounded-2xl").evaluateAll((els) => els.map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()));
         for (const o of outs) {
           const top = positions.filter((p) => p.outcome_id === o.id).sort((a, b) => b.shares - a.shares).slice(0, 5);
@@ -1096,8 +1099,8 @@ async function runScenario(cfg: Config): Promise<number> {
         const members = await jq.members(jid);
         h.check("members list count", items.length, members.length);
         for (const m of members) {
-          const item = items.find((t) => t.includes(m.username));
-          h.check(`members list: ${m.username} shows ${formatTokens(m.balance)}`, Boolean(item && item.includes(formatTokens(m.balance))), true);
+          const item = items.find((t) => t.includes(m.display_name));
+          h.check(`members list: ${m.display_name} shows ${formatTokens(m.balance)}`, Boolean(item && item.includes(formatTokens(m.balance))), true);
         }
       },
     );
@@ -1258,7 +1261,7 @@ async function runScenario(cfg: Config): Promise<number> {
           return t.includes("Paid out:") ? t : null;
         }, 12_000, 250);
         const banner = paid.value ?? norm(await dialog.locator("section").first().innerText());
-        h.check("UI resolved banner names winner and resolver", banner.includes(`Resolved ${before.outcomes[0].label}`) && banner.includes(`by ${owner.username}`), true);
+        h.check("UI resolved banner names winner and resolver", banner.includes(`Resolved ${before.outcomes[0].label}`) && banner.includes(`by ${owner.displayName}`), true);
         h.check("UI shows Paid out", banner.includes("Paid out:"), true);
         h.check("UI resolved write-up markdown visible", await dialog.locator("h2", { hasText: "Result" }).count() > 0 && await dialog.locator("strong", { hasText: "Yes" }).count() > 0, true);
         const img = dialog.locator(`img[alt="${fileName}"]`);
@@ -1281,7 +1284,7 @@ async function runScenario(cfg: Config): Promise<number> {
         for (const l of rows.filter((x) => x.amount > 0)) {
           const m = memberRows.find((x) => x.account_id === l.account_id);
           if (!m) continue;
-          h.check(`UI Paid out lists ${m.username} +${formatTokens(l.amount)}`, banner.includes(`${m.username} +${formatTokens(l.amount)}`), true);
+          h.check(`UI Paid out lists ${m.display_name} +${formatTokens(l.amount)}`, banner.includes(`${m.display_name} +${formatTokens(l.amount)}`), true);
         }
 
         const client = await nodeClient(cfg, bob);

@@ -1,4 +1,5 @@
 import { prices } from "@shared/lmsr";
+import { identityName } from "./identity";
 
 /**
  * Standings: who is winning a Jolly (PLAN.md "Feature: Standings", ADR-019).
@@ -71,9 +72,11 @@ export interface Standing {
   returnPct: number;
 }
 
-/** Ranks by net worth (desc); equal net worth (to the cent) shares a rank; ties list by username. */
-export function rankStandings<T extends { netWorth: number; username: string }>(rows: T[]): (T & { rank: number })[] {
-  const sorted = [...rows].sort((a, b) => cents(b.netWorth) - cents(a.netWorth) || a.username.localeCompare(b.username));
+/** Ranks by net worth (desc); equal net worth (to the cent) shares a rank; ties list by display name. */
+export function rankStandings<T extends { netWorth: number; username: string; displayName?: string | null }>(rows: T[]): (T & { rank: number })[] {
+  const sorted = [...rows].sort(
+    (a, b) => cents(b.netWorth) - cents(a.netWorth) || identityName(a).localeCompare(identityName(b)) || a.username.localeCompare(b.username),
+  );
   let rank = 0;
   return sorted.map((r, i) => {
     if (i === 0 || cents(r.netWorth) !== cents(sorted[i - 1].netWorth)) rank = i + 1;

@@ -28,7 +28,7 @@ erDiagram
 
 | Table | Purpose | Key columns / constraints |
 |---|---|---|
-| `profiles` | Identity (no money). Created by trigger on `auth.users` insert. | `username` `^[a-z0-9_]{3,24}$`, unique |
+| `profiles` | Identity (no money). Created by trigger on `auth.users` insert. | `display_name` nonblank, 1–60 chars, non-unique; `username` `^[a-z0-9_]{3,24}$`, unique internal fallback |
 | `jollies` | Tenant. | `starting_balance` (100), `default_b` (25 = `DEFAULT_B`), `member_cap` (20) |
 | `accounts` | Every token lives here. | `kind ∈ {user, treasury, market}`; one treasury per Jolly; one user account per (Jolly, user); user balances `≥ 0` |
 | `memberships` | User ∈ Jolly, with role `owner`/`member` and their account. | PK `(jolly_id, user_id)` |

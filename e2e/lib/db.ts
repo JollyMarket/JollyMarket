@@ -50,7 +50,7 @@ export interface MemberRow {
   account_id: string;
   balance: number;
   username: string;
-  display_name: string | null;
+  display_name: string;
   invite_id: string | null;
 }
 

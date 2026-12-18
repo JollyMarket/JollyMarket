@@ -7,6 +7,7 @@ import { Markdown } from "@/components/markdown";
 import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { formatChance, formatRelative, formatShares, formatTokens } from "@/lib/format";
+import { identityName } from "@/lib/identity";
 import { holdings, marketPrices, marketVolume, outcomesOf, tradesOf, type BoardState, type Market } from "@/lib/board";
 import { PriceChart } from "./price-chart";
 import { TradePanel } from "./trade-panel";
@@ -36,7 +37,7 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
   const winner = resolution ? outs.find((o) => o.id === resolution.winning_outcome_id) : undefined;
   const name = (id: string) => {
     const m = state.members[id];
-    return m ? m.displayName || m.username : "someone";
+    return m ? identityName(m, "someone") : "someone";
   };
 
   const [evidence, setEvidence] = useState<Evidence[]>([]);
