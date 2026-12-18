@@ -13,6 +13,9 @@
     "test:db": "scripts/with-test-db.sh vitest run --config vitest.db.config.mts",
     "check:functions": "deno check supabase/functions/*/index.ts",
     "docs:check": "node scripts/check-mermaid.mjs",
+    "about:sessions": "node --experimental-strip-types scripts/update-about-sessions.ts",
+    "about:sessions:check": "node --experimental-strip-types scripts/update-about-sessions.ts --check",
+    "about:sessions:hook": "sh scripts/install-about-sessions-hook.sh",
     "e2e:synthetic": "tsx e2e/synthetic.ts",
     "e2e:cleanup": "tsx e2e/synthetic.ts"
   },
