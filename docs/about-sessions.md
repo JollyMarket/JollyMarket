@@ -24,7 +24,11 @@ npm run about:sessions -- --check
 
 The first command rewrites the JSON only when its deterministic contents change; the second verifies regeneration without writing. A changed snapshot is derived from a changed source archive, not a current-time timestamp. The commands use Node 22's native TypeScript stripping and need no additional runtime package. If omp is still recording, new usage metadata can make `--check` report drift immediately; let active sessions finish or regenerate and review the fresh diff. For a fixture or another omp layout, pass `--sessions-dir /path/to/project/archive`; `--output /path/to/artifact.json` is also available.
 
-## Optional post-commit hook
+## Optional post-commit hook (paused)
+
+> **Paused 2026-12-18.** The post-commit hook is not installed on the owner's checkout. Every commit left `src/data/about-sessions.json` dirty, which got in the way of clean-tree checks, PR cleanup and commit tooling. The hook source stays in the tree at `scripts/git-hooks/post-commit` (Git never runs it from there) and the installer below still works, so nothing needs restoring to resume. Until then, refresh the snapshot manually with `npm run about:sessions` and review the diff before committing it.
+>
+> **To revisit.** Options discussed: (1) a guarded **pre-commit** hook that regenerates and stages the artifact so it lands in the same commit with a clean tree. It would need to no-op when the local session archive is missing or the branch is `main`, and to stop for manual review when the redaction count changes. Parallel PRs would each touch the file, so squash-merging a second PR conflicts until the snapshot is regenerated on the owner's machine. (2) Keep this post-commit hook but refresh the snapshot in one deliberate commit per merged PR. Do not re-run the installer until one of these is chosen.
 
 ```bash
 npm run about:sessions:hook
