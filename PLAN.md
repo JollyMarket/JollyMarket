@@ -8,8 +8,8 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | # | Section | Branch | Status |
 |---|---|---|---|
 | 0 | Repo bootstrap, PRD | `main` | done |
-| 1 | Scaffold: Next.js, tooling, CI, docs skeleton, Vercel | `feat/scaffold` | in progress |
-| 2 | LMSR math library (100% coverage) + pricing doc | `feat/lmsr` | planned |
+| 1 | Scaffold: Next.js, tooling, CI, docs skeleton, Vercel | `feat/scaffold` | done (#1) |
+| 2 | LMSR math library (100% coverage) + pricing doc | `feat/lmsr` | in review |
 | 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | planned |
 | 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | planned |
 | 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | planned |

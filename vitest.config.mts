@@ -15,6 +15,15 @@ export default defineConfig({
       include: ["supabase/functions/_shared/**/*.ts", "src/lib/**/*.ts"],
       exclude: ["**/*.test.ts"],
       reporter: ["text", "json-summary"],
+      thresholds: {
+        // Market math is test-critical: 100% or the run fails. See docs/testing.md.
+        "supabase/functions/_shared/lmsr.ts": {
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
+      },
     },
     passWithNoTests: true,
   },
