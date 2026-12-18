@@ -4,6 +4,7 @@ import {
   MAX_TRADE,
   type MarketSnapshot,
   TradeError,
+  BUSY_ERROR,
   classifyRpcError,
   parseTradeRequest,
   planTrade,
@@ -170,7 +171,23 @@ describe("planTrade sell", () => {
 
 describe("classifyRpcError", () => {
   it("retries a stale quote", () => {
-    expect(classifyRpcError({ code: "JM409", message: "market moved; re-quote", hint: "stale_quote" })).toBe("retry");
+    expect(classifyRpcError({ code: "JM409", message: "market moved; re-quote", hint: "stale_quote" })).toEqual({ retry: null });
+  });
+
+  it("hands back the fresh market when the database supplies it", () => {
+    const snap = { version: 7, outcomes: [{ id: "a", q: 1.5 }, { id: "b", q: 0 }] };
+    expect(classifyRpcError({ code: "JM409", hint: "stale_quote", details: JSON.stringify(snap) })).toEqual({ retry: snap });
+  });
+
+  it.each(["", "not json", "null", "5", '{"version":"7","outcomes":[]}', '{"version":7,"outcomes":[]}', '{"version":7,"outcomes":[{"id":"a","q":"1"}]}', '{"version":7,"outcomes":[{"id":"a","q":null}]}'])(
+    "ignores a malformed snapshot (%s) and asks for a re-read",
+    (details) => {
+      expect(classifyRpcError({ code: "JM409", hint: "stale_quote", details })).toEqual({ retry: null });
+    },
+  );
+
+  it("busy error is a 503 with its own code", () => {
+    expect(BUSY_ERROR()).toMatchObject({ status: 503, code: "JM503" });
   });
 
   it.each([

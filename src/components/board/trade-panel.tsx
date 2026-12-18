@@ -67,11 +67,21 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
       side === "buy"
         ? { marketId: market.id, outcomeId: outcomes[idx].id, side, amount: quote.tokens }
         : { marketId: market.id, outcomeId: outcomes[idx].id, side, shares: quote.shares };
-    const { data, error } = await createClient().functions.invoke("trade", { body });
+    const supabase = createClient();
+    const call = async () => {
+      const res = await supabase.functions.invoke("trade", { body });
+      let detail: { error?: string; code?: string } = {};
+      if (res.error instanceof FunctionsHttpError) detail = await res.error.context.json().catch(() => ({}));
+      return { ...res, detail };
+    };
+    let { data, error, detail } = await call();
+    if (error && detail.code === "JM503") {
+      // The market was busy through every server-side attempt: one more try after a short random pause.
+      await new Promise((r) => setTimeout(r, 300 + Math.random() * 400));
+      ({ data, error, detail } = await call());
+    }
     setBusy(false);
     if (error) {
-      let detail: { error?: string; code?: string } = {};
-      if (error instanceof FunctionsHttpError) detail = await error.context.json().catch(() => ({}));
       track("trade_failed", { side, code: detail.code ?? "network" });
       onTradeFailed();
       setError(friendlyError({ code: detail.code, message: detail.error ?? error.message }));
