@@ -35,15 +35,35 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, onClose,
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const opener = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      if (e.key !== "Tab" || !ref.current) return;
+      // Keep Tab inside the dialog.
+      const focusable = ref.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       document.removeEventListener("keydown", onKey);
+      opener?.focus();
     };
   }, [onClose]);
 
+  const lead = ps.reduce((best, p, i) => (p > ps[best] ? i : best), 0);
   const myPositions = outs
     .map((o, i) => ({ o, shares: held[i], avg: state.positions[`${me.userId}:${o.id}`]?.avg_cost ?? 0, p: ps[i] }))
     .filter((r) => r.shares > 0.005);
@@ -95,8 +115,8 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, onClose,
 
             <section>
               <div className="flex items-baseline gap-3">
-                <span className="num font-display text-4xl font-semibold">{formatChance(ps[0])}</span>
-                <span className="text-sm text-muted">{outs.length === 2 ? `chance of ${outs[0]?.label}` : `${outs[0]?.label} leads`}</span>
+                <span className="num font-display text-4xl font-semibold">{formatChance(outs.length === 2 ? ps[0] : ps[lead])}</span>
+                <span className="text-sm text-muted">{outs.length === 2 ? `chance of ${outs[0]?.label}` : `${outs[lead]?.label} leads`}</span>
               </div>
               <div className="mt-3">
                 <PriceChart outcomes={outs} b={market.b} trades={trades} start={market.created_at} now={now} />
