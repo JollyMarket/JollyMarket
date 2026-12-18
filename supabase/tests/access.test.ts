@@ -119,7 +119,11 @@ describe("evidence storage paths", () => {
       p_size_bytes: 10,
       p_sha256: "A".repeat(64),
     };
+    expect(await rpc(owner, "evidence_path_orphaned", { p_name: args.p_storage_path })).toBe(true);
     expect(await rpc(owner, "add_resolution_evidence", args)).toBeTruthy();
+    // Once recorded, evidence can't be deleted; members never could.
+    expect(await rpc(owner, "evidence_path_orphaned", { p_name: args.p_storage_path })).toBe(false);
+    expect(await rpc(users[0], "evidence_path_orphaned", { p_name: `${jolly}/${market}/c.png` })).toBe(false);
     await expectCode(rpc(users[0], "add_resolution_evidence", { ...args, p_storage_path: `${jolly}/${market}/b.png` }), "JM403");
     await expectCode(rpc(owner, "add_resolution_evidence", { ...args, p_storage_path: `${jolly}/other/b.png` }), "JM400");
   });

@@ -82,7 +82,7 @@ Invariants (asserted in `supabase/tests/money.test.ts`):
 | `apply_trade(user, market, outcome, side, shares, tokens, expected_version)` | service role | see [flows.md](flows.md#trade) |
 | `resolve_market(market, winner, writeup_md)` | Jolly creator or market author | payouts, sweep, resolution row |
 | `cancel_market(market, reason)` | Jolly creator or market author | refunds, sweep |
-| `add_resolution_evidence(market, path, …)` | Jolly creator or market author | evidence row for an uploaded file |
+| `add_resolution_evidence(market, path, …)` | Jolly creator or market author | evidence row for an uploaded file; until recorded, the uploader may delete the object (`evidence_delete_orphan` policy), after that it is immutable |
 
 ## Error codes
 

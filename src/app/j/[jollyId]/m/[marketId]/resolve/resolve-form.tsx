@@ -41,6 +41,10 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
     setError(null);
     const supabase = createClient();
     for (const file of Array.from(files)) {
+      if (file.size === 0) {
+        setError(`${file.name} is empty.`);
+        continue;
+      }
       if (file.size > MAX_BYTES) {
         setError(`${file.name} is over 10 MB.`);
         continue;
@@ -62,6 +66,8 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
         p_sha256: hash,
       });
       if (error) {
+        // Best effort: don't leave an unrecorded object behind (policy evidence_delete_orphan).
+        await supabase.storage.from("evidence").remove([path]);
         setError(friendlyError(error));
         continue;
       }

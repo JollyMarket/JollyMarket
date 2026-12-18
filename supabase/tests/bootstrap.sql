@@ -52,6 +52,6 @@ create table storage.objects (
   created_at timestamptz not null default now()
 );
 alter table storage.objects enable row level security;
-grant select, insert on storage.objects to authenticated;
+grant select, insert, delete on storage.objects to authenticated;
 
 create publication supabase_realtime;
