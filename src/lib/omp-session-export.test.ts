@@ -52,13 +52,17 @@ afterEach(() => {
 
 describe("sanitizePrompt", () => {
   it("removes harness content and conservatively redacts credentials and env values", () => {
-    const result = sanitizePrompt(`Build this.\n<system-reminder>private runtime context</system-reminder>\nRESEND_API_KEY="not-for-publication"\nNEXT_PUBLIC_SITE_URL=http://localhost:3000\ntoken: abcdefghijklmnopqrstuvwxyz\nghp_abcdefghijklmnopqrstuvwxyz123456\nBearer abcdefghijklmnopqrstuvwxyz\n$$SEC7$$\nKeep the explanation.`);
+    const result = sanitizePrompt(`Build this.\n<system-reminder>private runtime context</system-reminder>\nRESEND_API_KEY="not-for-publication"\nNEXT_PUBLIC_SITE_URL=http://localhost:3000\ntoken: abcdefghijklmnopqrstuvwxyz\nConfiguration: {"client_secret": "two words"}\npassword: "correct horse battery staple"\nghp_abcdefghijklmnopqrstuvwxyz123456\nBearer abcdefghijklmnopqrstuvwxyz\n$$SEC7$$\nKeep the explanation.`);
 
     expect(result.text).toContain("Build this.");
     expect(result.text).toContain("Keep the explanation.");
     expect(result.text).toContain("RESEND_API_KEY=[redacted]");
     expect(result.text).not.toContain("not-for-publication");
     expect(result.text).not.toContain("localhost:3000");
+    expect(result.text).toContain('"client_secret": "[redacted]"');
+    expect(result.text).toContain('password: "[redacted]"');
+    expect(result.text).not.toContain("two words");
+    expect(result.text).not.toContain("correct horse battery staple");
     expect(result.text).not.toContain("abcdefghijklmnopqrstuvwxyz");
     expect(result.text).not.toContain("system-reminder");
     expect(result.text).not.toContain("SEC7");

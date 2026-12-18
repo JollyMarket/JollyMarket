@@ -92,7 +92,13 @@ export function sanitizePrompt(input: string): { text: string; redactions: numbe
 
   // Environment syntax is always redacted, including NEXT_PUBLIC values: no .env values are published.
   replace(/^(\s*(?:export\s+)?[A-Z][A-Z0-9_]*\s*=\s*)([^\r\n]*)$/gm, (_match, prefix) => `${prefix}${REDACTED}`);
-  replace(/\b((?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|password|secret|token)\s*[:=]\s*)(["']?)[^\s,"']+\2/gi, (_match, prefix, quote) => `${prefix}${quote}${REDACTED}${quote}`);
+  replace(
+    /\b((?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|password|secret|token)["']?\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s,"']+)/gi,
+    (_match, prefix, value) => {
+      const quote = value.startsWith('"') || value.startsWith("'") ? value[0] : "";
+      return `${prefix}${quote}${REDACTED}${quote}`;
+    },
+  );
   replace(/\b(?:[A-Fa-f0-9]{40,}|[A-Za-z0-9_-]{48,}|[A-Za-z0-9+/]*\+[A-Za-z0-9+/=]{40,})\b/g, REDACTED);
 
   return { text: text.replace(/\n{3,}/g, "\n\n").trim(), redactions };
