@@ -208,6 +208,13 @@ describe("quoteBuy / quoteSell", () => {
     expect(qt.pricesAfter[1]).toBeGreaterThan(0.5);
   });
 
+  it("buy at a price saturated to 1 is refused with a clear message", () => {
+    // q gap of 40·b: the other outcome's price is below float precision, so shares == tokens.
+    expect(() => quoteBuy([1000, 0], 25, 0, 5)).toThrow(/already priced at 100%/);
+    // The near-impossible side is still buyable (and cheap per share).
+    expect(quoteBuy([1000, 0], 25, 1, 5).shares).toBeGreaterThan(5);
+  });
+
   it("buy rejects sub-cent amounts", () => {
     expect(() => quoteBuy([0, 0], b, 0, 1.234)).toThrow(/cents/);
   });

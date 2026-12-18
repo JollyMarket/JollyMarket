@@ -3,7 +3,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { quoteBuy, quoteSell, type Quote } from "@shared/lmsr";
+import { LmsrError, quoteBuy, quoteSell, type Quote } from "@shared/lmsr";
 import { Alert } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { formatChance, formatPrice, formatShares, formatTokens } from "@/lib/format";
@@ -52,8 +52,9 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
       if (value > held[idx] + 1e-9) return { quote: null, problem: `You hold ${formatShares(held[idx])} shares.` };
       const qt = quoteSell(q, market.b, idx, Math.min(value, held[idx]));
       return qt.tokens > 0 ? { quote: qt, problem: null } : { quote: null, problem: "Too small to sell." };
-    } catch {
-      return { quote: null, problem: "That size isn't possible." };
+    } catch (e) {
+      const why = e instanceof LmsrError && /already priced/.test(e.message) ? e.message : "That size isn't possible";
+      return { quote: null, problem: `${why.charAt(0).toUpperCase()}${why.slice(1)}.` };
     }
   }, [input, value, side, idx, balance, held, outcomes, market.b]);
 
