@@ -69,6 +69,11 @@ describe("invites", () => {
     await expectCode(rpc(u, "accept_invite", { p_code: once.code }), "JM409");
   });
 
+  it("codes are always 10 symbols from the unambiguous alphabet", async () => {
+    const codes = (await asAdmin<{ c: string }>("select public._random_code() as c from generate_series(1, 300)")).rows;
+    for (const { c } of codes) expect(c).toMatch(/^[a-hjkmnp-z2-9]{10}$/);
+  });
+
   it("enforces the member cap", async () => {
     const { jolly, code } = await seedJolly(1);
     await asAdmin("update public.jollies set member_cap = 2 where id = $1", [jolly]);
@@ -295,6 +300,27 @@ describe("cancellation", () => {
     await expectCode(rpc(owner, "cancel_market", { p_market: market }), "JM409");
   });
 
+  it("treasury covers a market account that ends negative (MM loss)", async () => {
+    const { owner, jolly, users } = await seedJolly(2);
+    const [alice, bob] = users;
+    const market = await seedMarket(owner, jolly);
+    const { quote: a } = await trade(alice, market, 0, "buy", 10);
+    await trade(bob, market, 0, "buy", 40);
+    // Alice sells into Bob's demand at a profit; the market account pays out more than it took from her.
+    await trade(alice, market, 0, "sell", a.shares);
+    await rpc(owner, "resolve_market", { p_market: market, p_winning_outcome: (await marketState(market)).outcomes[0].id });
+    const sweep = (await asAdmin(
+      `select l.amount from public.ledger_entries l join public.markets m on m.account_id = l.account_id
+       where m.id = $1 and l.type = 'sweep'`,
+      [market],
+    )).rows;
+    expect(sweep).toHaveLength(1);
+    expect(sweep[0].amount).toBeGreaterThan(0); // treasury → market
+    const acct = (await asAdmin("select a.balance from public.markets m join public.accounts a on a.id = m.account_id where m.id = $1", [market])).rows[0];
+    expect(acct.balance).toBe(0);
+    await expectConserved(jolly);
+  });
+
   it("only the creator or author can cancel", async () => {
     const { owner, jolly, users } = await seedJolly(1);
     const market = await seedMarket(owner, jolly);
@@ -303,10 +329,11 @@ describe("cancellation", () => {
 });
 
 describe("ledger integrity", () => {
-  it("is append-only", async () => {
+  it("is append-only, and a Jolly with history can't be deleted out from under it", async () => {
     const { jolly } = await seedJolly(0);
     await expectCode(asAdmin("update public.ledger_entries set amount = 1 where jolly_id = $1", [jolly]), "JM403");
     await expectCode(asAdmin("delete from public.ledger_entries where jolly_id = $1", [jolly]), "JM403");
+    await expectCode(asAdmin("delete from public.jollies where id = $1", [jolly]), "23503");
   });
 
   it("rejects an unbalanced transaction at commit", async () => {

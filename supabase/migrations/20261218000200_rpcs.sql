@@ -16,11 +16,11 @@ begin
 end;
 $$;
 
--- 10-char code from a 32-symbol alphabet (no 0/1/i/l/o), 50 bits from gen_random_uuid's random bytes.
+-- 10-char code from a 31-symbol alphabet (no 0/1/i/l/o), ~49 bits from gen_random_uuid's random bytes.
 create function public._random_code() returns text
 language sql volatile set search_path = '' as $$
   select string_agg(
-    substr('abcdefghjkmnpqrstuvwxyz23456789', (get_byte(b, i) % 32) + 1, 1), '' order by i)
+    substr('abcdefghjkmnpqrstuvwxyz23456789', (get_byte(b, i) % 31) + 1, 1), '' order by i)
   from (select uuid_send(gen_random_uuid()) as b) u,
        unnest(array[0, 1, 2, 3, 4, 5, 10, 11, 12, 13]) as i;
 $$;
@@ -111,13 +111,21 @@ begin
       v_username := v_base || '_' || lpad((floor(random() * 10000))::int::text, 4, '0');
     end loop;
   end if;
-  insert into public.profiles (id, username, display_name)
-  values (
-    new.id,
-    v_username,
-    left(nullif(btrim(coalesce(new.raw_user_meta_data ->> 'display_name', new.raw_user_meta_data ->> 'full_name', '')), ''), 60)
-  );
-  return new;
+  -- The exists-check above can race a concurrent signup; on collision retry with a fresh suffix.
+  for attempt in 1 .. 5 loop
+    begin
+      insert into public.profiles (id, username, display_name)
+      values (
+        new.id,
+        v_username,
+        left(nullif(btrim(coalesce(new.raw_user_meta_data ->> 'display_name', new.raw_user_meta_data ->> 'full_name', '')), ''), 60)
+      );
+      return new;
+    exception when unique_violation then
+      v_username := left(coalesce(v_base, v_username), 18) || '_' || lpad((floor(random() * 10000))::int::text, 4, '0');
+    end;
+  end loop;
+  raise exception 'could not allocate a username' using errcode = 'JM500';
 end;
 $$;
 
@@ -216,8 +224,12 @@ begin
      or (v_invite.max_uses is not null and v_invite.use_count >= v_invite.max_uses) then
     raise exception 'invite is no longer valid' using errcode = 'JM409';
   end if;
-  -- Lock the jolly row so concurrent joins can't overshoot the cap.
+  -- Lock the jolly row so concurrent joins can't overshoot the cap, then re-check membership:
+  -- the same user may be racing through a second invite code for this Jolly.
   select j.member_cap into v_cap from public.jollies j where j.id = v_invite.jolly_id for update;
+  if exists (select 1 from public.memberships m where m.jolly_id = v_invite.jolly_id and m.user_id = v_uid) then
+    return v_invite.jolly_id;
+  end if;
   select count(*) into v_members from public.memberships m where m.jolly_id = v_invite.jolly_id;
   if v_members >= v_cap then
     raise exception 'this jolly is full' using errcode = 'JM409';

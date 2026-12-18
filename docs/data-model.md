@@ -33,14 +33,14 @@ erDiagram
 | `accounts` | Every token lives here. | `kind ∈ {user, treasury, market}`; one treasury per Jolly; one user account per (Jolly, user); user balances `≥ 0` |
 | `memberships` | User ∈ Jolly, with role `owner`/`member` and their account. | PK `(jolly_id, user_id)` |
 | `market_maker_grants` | Owner-appointed market makers; permanent (`expires_at` NULL) or temporary. | live = `revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())` |
-| `invites` | Shareable codes. | 10-char code, optional `expires_at`, `max_uses`; `revoked_at` |
+| `invites` | Shareable codes. | 10-char code (31-symbol alphabet), optional `expires_at`, `max_uses`; `revoked_at` |
 | `markets` | A question. | `b` materialized at creation (never NULL); `version` for optimistic concurrency; `status ∈ {open, resolved, cancelled}` |
 | `outcomes` | Answers; binary = Yes/No. | `q` exact double, `initial_q`; price derived, never stored |
 | `positions` | Materialized holdings. | PK `(user_id, outcome_id)`, `shares ≥ 0`, `avg_cost` |
 | `trades` | Fills against the market account. | `cost` signed from the trader's view (+ buy, − sell); `counterparty_account_id` = market account |
 | `resolutions` | 1:1 with resolved markets. | `winning_outcome_id`, `writeup_md` (markdown) |
 | `resolution_evidence` | Files in Storage bucket `evidence`. | path `<jolly>/<market>/<file>`, `sha256`, server `created_at` timestamp |
-| `ledger_entries` | Append-only double-entry log. | two rows per `txn_id` summing to 0 (deferred trigger); `type ∈ {grant, trade, payout, refund, sweep}` |
+| `ledger_entries` | Append-only double-entry log. | two rows per `txn_id` summing to 0 (deferred trigger); `type ∈ {grant, trade, payout, refund, sweep}`; FKs `ON DELETE RESTRICT` (history pins Jollies and accounts) |
 
 Jolly-scoped tables carry a denormalized `jolly_id` so RLS is one indexed `is_member(jolly_id)` check and Realtime can filter with `jolly_id=eq.<id>`.
 

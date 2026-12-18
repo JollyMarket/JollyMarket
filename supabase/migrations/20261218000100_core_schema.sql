@@ -175,11 +175,12 @@ create table public.resolution_evidence (
 create index resolution_evidence_market_idx on public.resolution_evidence (market_id);
 
 -- Append-only ledger. Each movement is two rows sharing txn_id and summing to zero.
+-- FKs restrict (not cascade): a Jolly or account with ledger history cannot be deleted.
 create table public.ledger_entries (
   id bigint generated always as identity primary key,
-  jolly_id uuid not null references public.jollies (id) on delete cascade,
+  jolly_id uuid not null references public.jollies (id) on delete restrict,
   txn_id uuid not null,
-  account_id uuid not null references public.accounts (id) on delete cascade,
+  account_id uuid not null references public.accounts (id) on delete restrict,
   amount numeric(14, 2) not null check (amount <> 0),
   type public.ledger_type not null,
   ref_id uuid,
