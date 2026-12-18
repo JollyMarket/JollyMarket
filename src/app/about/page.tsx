@@ -13,10 +13,38 @@ export const metadata: Metadata = {
 const number = new Intl.NumberFormat("en-US");
 const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const date = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "America/Detroit",
+  timeZoneName: "short",
 });
+
+const LINK = "font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-gold";
+
+const PROVIDER_LINKS: Record<string, string> = {
+  anthropic: "https://www.anthropic.com",
+  "opencode-go": "https://opencode.ai/console/teams",
+};
+
+const MODEL_LINKS: Record<string, string> = {
+  "claude-opus-5-5": "https://www.anthropic.com/claude",
+  "deepseek-v4.1-flash": "https://www.deepseek.com",
+  "glm-5.3-flash": "https://z.ai",
+  "jev-1.13-free": "https://typesafe.ai",
+  "kimi-k3.1-pro": "https://www.moonshot.ai",
+};
+
+function ExternalLink({ href, children }: { href?: string; children: React.ReactNode }) {
+  if (!href) return <>{children}</>;
+  return (
+    <a href={href} className="underline decoration-line underline-offset-4 hover:decoration-gold" target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
+}
 
 function formatDuration(milliseconds: number) {
   const minutes = Math.round(milliseconds / 60_000);
@@ -158,7 +186,13 @@ export default function AboutPage() {
                   JollyMarket was built through <strong className="text-ink">agentic development</strong>: a human owner set the product direction and constraints, then coding agents turned those prompts into plans, database migrations, interface code, tests, and pull requests.
                 </p>
                 <p>
-                  Agents worked through tasks by reading the repository, editing code, and running checks. Specialized <strong className="text-ink">sub-agents</strong> handled focused slices and reviews in parallel. Human review remained the checkpoint before changes could merge—not an unattended machine shipping whatever it wrote.
+                  Agents worked through tasks by reading the repository, editing code, and running checks. Specialized <strong className="text-ink">sub-agents</strong> handled focused slices and reviews in parallel.
+                </p>
+                <p>
+                  The review process was set up in the very first prompt: once CI and the Vercel preview were green, an adversarial sub-agent reviewed each pull request and posted feedback, the authoring agent addressed it, browser automation recorded verification screenshots, and the PR merged automatically. It mostly worked—but the first rounds of end-to-end testing surfaced real issues that the review step alone had missed, and those were fixed before the app was considered ready.
+                </p>
+                <p>
+                  Everything was driven through <a href="https://omp.sh" className={LINK} target="_blank" rel="noopener noreferrer">omp</a>, the agent harness that ran the sessions, sub-agents, and tool calls behind this project. Huge thanks to the omp team.
                 </p>
               </div>
             </div>
@@ -200,8 +234,8 @@ export default function AboutPage() {
                   <tbody className="divide-y divide-line">
                     {sessions.models.map((model) => (
                       <tr key={`${model.provider}-${model.model}`}>
-                        <td className="px-6 py-4"><span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold">{model.provider ?? "Not recorded"}</span></td>
-                        <th scope="row" className="px-6 py-4 font-medium">{model.model ?? "Not recorded"}</th>
+                        <td className="px-6 py-4"><span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold"><ExternalLink href={model.provider ? PROVIDER_LINKS[model.provider] : undefined}>{model.provider ?? "Not recorded"}</ExternalLink></span></td>
+                        <th scope="row" className="px-6 py-4 font-medium"><ExternalLink href={model.model ? MODEL_LINKS[model.model] : undefined}>{model.model ?? "Not recorded"}</ExternalLink></th>
                         <td className="num px-6 py-4 text-right">{number.format(model.calls)}</td>
                         <td className="num px-6 py-4 text-right" title={number.format(model.totalTokens)}>{compactNumber.format(model.totalTokens)}</td>
                         <td className="num px-6 py-4 text-right">{formatCost(model.costUsd)}</td>
@@ -212,7 +246,7 @@ export default function AboutPage() {
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line px-6 py-4 text-xs text-muted">
                 {sessions.providers.map((provider) => (
-                  <span key={provider.provider ?? "unknown"}><strong className="text-ink">{provider.provider ?? "Not recorded"}</strong> · {formatCost(provider.costUsd)} across {number.format(provider.calls)} calls</span>
+                  <span key={provider.provider ?? "unknown"}><strong className="text-ink"><ExternalLink href={provider.provider ? PROVIDER_LINKS[provider.provider] : undefined}>{provider.provider ?? "Not recorded"}</ExternalLink></strong> · {formatCost(provider.costUsd)} across {number.format(provider.calls)} calls</span>
                 ))}
               </div>
             </div>
@@ -233,7 +267,7 @@ export default function AboutPage() {
                         <summary className="cursor-pointer list-none p-5 marker:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
                           <span className="flex items-start justify-between gap-4">
                             <span>
-                              <span className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">Session {prompt.session} · {date.format(new Date(prompt.at))} UTC</span>
+                              <span className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">Session {prompt.session} · {date.format(new Date(prompt.at))}</span>
                               <span className="mt-2 block text-sm leading-6 text-ink">{singleLine.slice(0, 220)}{singleLine.length > 220 ? "…" : ""}</span>
                             </span>
                             <span className="mt-1 shrink-0 text-xl text-muted transition-transform group-open:rotate-45" aria-hidden>+</span>
@@ -254,7 +288,7 @@ export default function AboutPage() {
             <aside className="mt-12 rounded-2xl border border-line bg-surface-2 p-6 text-xs leading-6 text-muted sm:p-7" aria-label="Data coverage and limitations">
               <h3 className="font-display text-lg font-semibold text-ink">What this snapshot does—and does not—show</h3>
               <p className="mt-3">
-                Generated from {number.format(sessions.sessionCount)} primary and {number.format(sessions.subagentCount)} sub-agent omp transcripts available on the owner&apos;s machine, covering {date.format(new Date(sessions.sourceStartedAt))} through {date.format(new Date(sessions.sourceThrough))} UTC. It is not a complete audit of every hour or every tool ever used. Elapsed duration includes idle time; token totals include cache reads and writes; cost is only the USD usage metadata recorded by omp and may differ from the final provider bill.
+                Generated from {number.format(sessions.sessionCount)} primary and {number.format(sessions.subagentCount)} sub-agent omp transcripts available on the owner&apos;s machine, covering {date.format(new Date(sessions.sourceStartedAt))} through {date.format(new Date(sessions.sourceThrough))}. It is not a complete audit of every hour or every tool ever used. Elapsed duration includes idle time; token totals include cache reads and writes; cost is only the USD usage metadata recorded by omp and may differ from the final provider bill.
               </p>
               <p className="mt-3">
                 Only text prompts from primary sessions are published. Session titles, assistant responses and thinking, tool calls and outputs, sub-agent assignments, attachments, raw transcripts, and local paths are excluded. Environment values and secret-like strings are conservatively redacted ({number.format(sessions.redactionCount)} in this snapshot). The committed JSON is reviewed before publication; visitors never receive the raw sessions.
@@ -266,7 +300,7 @@ export default function AboutPage() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>© 2026 JollyMarket · Fictional tokens, real bragging rights.</span>
+          <span>© 2026 JollyMarket · Fictional tokens, real bragging rights. Made in Detroit.</span>
           <div className="flex gap-5">
             <Link className="underline" href="/">Home</Link>
             <a className="underline" href="mailto:hello@jollymarket.fyi">hello@jollymarket.fyi</a>
