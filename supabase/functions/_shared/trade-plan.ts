@@ -135,13 +135,37 @@ export function planTrade(market: MarketSnapshot, req: TradeRequest, ctx: TradeC
 
 const JM_CODE_RE = /^JM(\d{3})$/;
 
+/** The market as apply_trade saw it when it refused a stale quote (see migration 700). */
+export interface StaleSnapshot {
+  version: number;
+  outcomes: { id: string; q: number }[];
+}
+
+function parseSnapshot(details: string | undefined): StaleSnapshot | null {
+  if (!details) return null;
+  try {
+    const d: unknown = JSON.parse(details);
+    if (typeof d !== "object" || d === null) return null;
+    const { version, outcomes } = d as { version?: unknown; outcomes?: unknown };
+    if (typeof version !== "number" || !Array.isArray(outcomes)) return null;
+    const ok = outcomes.every((o) => typeof o?.id === "string" && typeof o?.q === "number" && Number.isFinite(o.q));
+    return ok && outcomes.length > 0 ? { version, outcomes } : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Maps an apply_trade RPC error: a stale quote means re-read and re-plan ("retry"); other JMxxx
- * codes become a TradeError with that status; anything else is an opaque 500.
+ * Maps an apply_trade RPC error: a stale quote means re-plan ("retry", with the fresh market when the
+ * database supplied it so no re-read is needed); other JMxxx codes become a TradeError with that
+ * status; anything else is an opaque 500.
  */
-export function classifyRpcError(err: { code?: string; message?: string; hint?: string }): TradeError | "retry" {
+export function classifyRpcError(err: { code?: string; message?: string; hint?: string; details?: string }): TradeError | { retry: StaleSnapshot | null } {
   const match = JM_CODE_RE.exec(err.code ?? "");
   if (!match) return new TradeError(500, "JM500", "trade failed");
-  if (err.code === "JM409" && err.hint === "stale_quote") return "retry";
+  if (err.code === "JM409" && err.hint === "stale_quote") return { retry: parseSnapshot(err.details) };
   return new TradeError(Number(match[1]), err.code as string, err.message || "trade failed");
 }
+
+/** Contention outlasted every attempt: distinct from JM409 (a real conflict) so clients can retry. */
+export const BUSY_ERROR = (): TradeError => new TradeError(503, "JM503", "the market is busy right now; please try again");

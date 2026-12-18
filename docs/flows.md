@@ -37,7 +37,7 @@ sequenceDiagram
   U->>UI: Confirm
   UI->>F: functions.invoke("trade", {marketId, outcomeId, side, amount|shares}) + user JWT
   F->>F: auth.getUser(JWT) (401), parseTradeRequest (400)
-  loop up to 3 attempts
+  loop up to 25 attempts
     F->>DB: read market (status, close_time, b, version, jolly_id) (404)
     F->>DB: membership → account balance (non-member → 404), outcomes q by position, held shares (sell)
     F->>F: planTrade (trade-plan.ts → lmsr.ts): open (409), outcome (404), balance (402), holdings (409)
@@ -45,7 +45,7 @@ sequenceDiagram
     DB->>DB: lock market row, check version/open/membership/balance/holdings
     DB->>DB: _transfer (2 ledger rows), q += Δ, position upsert, trade insert, version+1
     alt version moved (JM409 stale_quote)
-      DB-->>F: re-read and re-plan
+      DB-->>F: JM409 with current version + q (DETAIL): re-plan, no re-read
     else ok
       DB-->>F: trade row
     end
@@ -63,7 +63,7 @@ sequenceDiagram
 | `amount` (buy) | number | tokens to spend: whole cents, 0.01 ≤ amount ≤ balance |
 | `shares` (sell) | number | 0 < shares ≤ held; up to 1e-9 above the holding sells exactly the holding |
 
-Success `200`: `{ trade: trades row, pricesAfter: number[] (outcome position order), tokens: number (paid on buy, received on sell), shares: number }`. Failure: `{ error: string, code: "JMxxx" }` with HTTP status = the code's number: `400` bad input or sell proceeds that floor to 0 · `401` missing/invalid JWT · `402` insufficient balance · `404` market/outcome not found, or caller not a member (hides existence) · `405` not POST · `409` market not open, past close time, not enough shares, or still stale after 3 attempts · `500` anything else (details only in function logs). With `supabase-js`, a non-2xx arrives as `FunctionsHttpError`; read the body via `await error.context.json()`.
+Success `200`: `{ trade: trades row, pricesAfter: number[] (outcome position order), tokens: number (paid on buy, received on sell), shares: number }`. Failure: `{ error: string, code: "JMxxx" }` with HTTP status = the code's number: `400` bad input or sell proceeds that floor to 0 · `401` missing/invalid JWT · `402` insufficient balance · `404` market/outcome not found, or caller not a member (hides existence) · `405` not POST · `503` (`JM503`) market still busy after 25 attempts; safe to retry · `409` market not open, past close time or not enough shares · `500` anything else (details only in function logs). With `supabase-js`, a non-2xx arrives as `FunctionsHttpError`; read the body via `await error.context.json()`.
 
 ## Resolution
 

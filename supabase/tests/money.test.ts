@@ -205,10 +205,16 @@ describe("trading via apply_trade", () => {
 
     const s = await marketState(market);
     await trade(users[0], market, 0, "buy", 5);
-    await expectCode(
-      asService("select public.apply_trade($1, $2, $3, 'buy', 3, 1, $4)", [users[0], market, s.outcomes[0].id, s.version]),
-      "JM409",
-    );
+    const stale = asService("select public.apply_trade($1, $2, $3, 'buy', 3, 1, $4)", [users[0], market, s.outcomes[0].id, s.version]);
+    await expectCode(stale, "JM409");
+    // The stale-quote error carries the market as it is now, so callers can re-quote without re-reading.
+    const now = await marketState(market);
+    const err = await stale.catch((e: { hint?: string; detail?: string }) => e);
+    expect(err).toMatchObject({ hint: "stale_quote" });
+    expect(JSON.parse((err as { detail: string }).detail)).toEqual({
+      version: now.version,
+      outcomes: now.outcomes.map((o) => ({ id: o.id, q: o.q })),
+    });
   });
 
   it("rejects quotes outside price bounds and malformed sizes", async () => {

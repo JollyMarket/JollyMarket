@@ -86,4 +86,4 @@ Invariants (asserted in `supabase/tests/money.test.ts`):
 
 ## Error codes
 
-RPCs raise custom SQLSTATEs that the UI maps to messages: `JM400` bad input · `JM401` unauthenticated · `JM402` insufficient balance · `JM403` forbidden · `JM404` not found · `JM405` method not allowed (Edge Function only) · `JM409` conflict (stale quote, closed market, invalid invite) · `JM500` invariant violation.
+RPCs raise custom SQLSTATEs that the UI maps to messages: `JM400` bad input · `JM401` unauthenticated · `JM402` insufficient balance · `JM403` forbidden · `JM404` not found · `JM405` method not allowed (Edge Function only) · `JM409` conflict (stale quote, closed market, invalid invite; a stale quote's DETAIL is JSON `{version, outcomes: [{id, q}]}` for an immediate re-quote) · `JM503` market busy (Edge Function only; contention outlasted every attempt, retry) · `JM500` invariant violation.
