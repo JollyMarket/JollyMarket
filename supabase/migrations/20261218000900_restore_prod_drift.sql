@@ -44,3 +44,6 @@ begin
   return jsonb_build_object('deleted', true, 'ledger_entries', v_ledger);
 end;
 $$;
+
+revoke execute on function public.purge_synthetic_jolly(uuid) from public, anon, authenticated;
+grant execute on function public.purge_synthetic_jolly(uuid) to service_role;
