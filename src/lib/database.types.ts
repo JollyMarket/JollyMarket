@@ -14,36 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      analytics_events: {
-        Row: {
-          anon_id: string | null
-          created_at: string
-          id: number
-          name: string
-          path: string | null
-          props: Json
-          user_id: string | null
-        }
-        Insert: {
-          anon_id?: string | null
-          created_at?: string
-          id?: never
-          name: string
-          path?: string | null
-          props?: Json
-          user_id?: string | null
-        }
-        Update: {
-          anon_id?: string | null
-          created_at?: string
-          id?: never
-          name?: string
-          path?: string | null
-          props?: Json
-          user_id?: string | null
-        }
-        Relationships: []
-      }
       accounts: {
         Row: {
           balance: number
@@ -86,6 +56,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      analytics_events: {
+        Row: {
+          anon_id: string | null
+          created_at: string
+          id: number
+          name: string
+          path: string | null
+          props: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anon_id?: string | null
+          created_at?: string
+          id?: never
+          name: string
+          path?: string | null
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          anon_id?: string | null
+          created_at?: string
+          id?: never
+          name?: string
+          path?: string | null
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
       }
       invites: {
         Row: {
@@ -843,6 +844,7 @@ export type Database = {
         }
         Returns: string
       }
+      evidence_path_orphaned: { Args: { p_name: string }; Returns: boolean }
       evidence_path_readable: { Args: { p_name: string }; Returns: boolean }
       evidence_path_writable: { Args: { p_name: string }; Returns: boolean }
       grant_market_maker: {

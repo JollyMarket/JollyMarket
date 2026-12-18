@@ -38,7 +38,10 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
   };
 
   const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const viewed = useRef(false);
   useEffect(() => {
+    if (viewed.current) return;
+    viewed.current = true;
     track("market_viewed", { market_type: outs.length > 2 ? "multi" : "binary", status: market.status });
     // One event per opened market (the modal is keyed by market id).
     // eslint-disable-next-line react-hooks/exhaustive-deps

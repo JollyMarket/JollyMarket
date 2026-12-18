@@ -1,0 +1,14 @@
+ id |        name         |                              props                               | signed_in | has_anon |                  path                   |    at    
+----+---------------------+------------------------------------------------------------------+-----------+----------+-----------------------------------------+----------
+  1 | landing_cta_clicked | {"cta": "hero_invite"}                                           | f         | t        | /                                       | 06:50:25
+  2 | login_failed        | {"method": "password"}                                           | f         | t        | /login                                  | 06:50:25
+  3 | login_completed     | {"method": "password"}                                           | t         | t        | /login                                  | 06:50:26
+  4 | market_viewed       | {"status": "open", "market_type": "binary"}                      | t         | t        | /j/009cde1d-427d-4c00-af5d-1034f860eb61 | 06:50:27
+  5 | market_viewed       | {"status": "open", "market_type": "binary"}                      | t         | t        | /j/009cde1d-427d-4c00-af5d-1034f860eb61 | 06:50:27
+  6 | trade_completed     | {"side": "buy", "market_type": "binary", "tokens_bucket": "1-5"} | t         | t        | /j/009cde1d-427d-4c00-af5d-1034f860eb61 | 06:50:28
+  7 | invite_viewed       | {"state": "member", "signed_in": true}                           | t         | t        | /invite/rjkg2h9z76                      | 06:50:28
+  8 | invite_viewed       | {"state": "member", "signed_in": true}                           | t         | t        | /invite/rjkg2h9z76                      | 06:50:28
+  9 | invite_viewed       | {"state": "not_found", "signed_in": true}                        | t         | t        | /invite/doesnotexist                    | 06:50:28
+ 10 | invite_viewed       | {"state": "not_found", "signed_in": true}                        | t         | t        | /invite/doesnotexist                    | 06:50:28
+(10 rows)
+

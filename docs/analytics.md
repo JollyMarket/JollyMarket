@@ -18,6 +18,7 @@ flowchart LR
 - `src/lib/analytics-catalog.ts` is the typed catalog; `track()` (`src/lib/analytics.ts`) only accepts catalogued names with their exact prop shapes.
 - `track_event` rejects names outside its SQL allow-list; `supabase/tests/analytics.test.ts` fails if the SQL list and `EVENT_NAMES` drift.
 - `user_id` is set server-side from the session (never trusted from the client). `anon_id` is a random per-browser UUID so signed-out landing/invite events can be stitched to the account created afterwards.
+- Every event also carries `_env` (`production` | `preview` | `development`, from `NEXT_PUBLIC_VERCEL_ENV`) because dev and preview point at the production project; filter on `props->>'_env' = 'production'` for real usage.
 - Props never contain PII or user content: no emails, usernames, market titles, write-ups or exact amounts (trade sizes are bucketed).
 - Clients can't read the table; anon may insert only through the RPC (accepted risk: spam is possible but harmless at this scale).
 
@@ -53,9 +54,10 @@ Adding an event: extend `EventProps` + `EVENT_NAMES`, add the name to a new migr
 Invite → signup → join, by `anon_id`:
 
 ```sql
-with v as (select anon_id, min(created_at) t from analytics_events where name = 'invite_viewed' and props->>'state' = 'valid' group by 1),
-     s as (select anon_id, min(created_at) t from analytics_events where name = 'signup_completed' and (props->>'via_invite')::bool group by 1),
-     a as (select anon_id, min(created_at) t from analytics_events where name = 'invite_accepted' group by 1)
+with e as (select * from analytics_events where props->>'_env' = 'production'),
+     v as (select anon_id, min(created_at) t from e where name = 'invite_viewed' and props->>'state' = 'valid' group by 1),
+     s as (select anon_id, min(created_at) t from e where name = 'signup_completed' and (props->>'via_invite')::bool group by 1),
+     a as (select anon_id, min(created_at) t from e where name = 'invite_accepted' group by 1)
 select count(v.anon_id) viewed, count(s.anon_id) signed_up, count(a.anon_id) joined
 from v left join s using (anon_id) left join a using (anon_id);
 ```
@@ -73,5 +75,5 @@ Trade failures by reason (last 7 days):
 
 ```sql
 select props->>'code' code, count(*) from analytics_events
-where name = 'trade_failed' and created_at > now() - interval '7 days' group by 1 order by 2 desc;
+where name = 'trade_failed' and props->>'_env' = 'production' and created_at > now() - interval '7 days' group by 1 order by 2 desc;
 ```
