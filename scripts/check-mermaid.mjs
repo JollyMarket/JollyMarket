@@ -20,12 +20,10 @@ const page = await browser.newPage();
 await page.setContent("<html><body></body></html>");
 await page.addScriptTag({ path: require.resolve("mermaid/dist/mermaid.min.js") });
 const results = await page.evaluate(async (items) => {
-  // eslint-disable-next-line no-undef
   mermaid.initialize({ startOnLoad: false });
   const out = [];
   for (const [n, b] of items.entries()) {
     try {
-      // eslint-disable-next-line no-undef
       await mermaid.render(`m${n}`, b.code);
       out.push({ ...b, ok: true });
     } catch (e) {
