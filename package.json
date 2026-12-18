@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:db": "scripts/with-test-db.sh vitest run --config vitest.db.config.mts",
-    "check:functions": "deno check supabase/functions/*/index.ts"
+    "check:functions": "deno check supabase/functions/*/index.ts",
+    "docs:check": "node scripts/check-mermaid.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -33,7 +34,9 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "mermaid": "^13.0.0",
     "pg": "^8.23.1",
+    "playwright": "^1.66.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

@@ -25,5 +25,6 @@ Score the code path on four questions. Any **yes** on (1) or (2) → *test-criti
 | Database (SQL, RLS, RPCs) | Vitest + `pg` against a throwaway Postgres with a Supabase auth stub | `npm run test:db` (local: `mise exec postgres@17 -- npm run test:db`), CI `db` job |
 | Edge Function types | `deno check` | `npm run check:functions`, CI `quality` job |
 | UI verification | Playwright screenshots | per PR, saved to `verifications/<PR>/` |
+| Docs diagrams | `npm run docs:check` renders every mermaid block with the mermaid package in headless Chromium | CI `docs` job |
 
 Production data is never used by automated tests.
