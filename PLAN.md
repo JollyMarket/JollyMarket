@@ -14,7 +14,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | done (#4) |
 | 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | done (#5) |
 | 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | in review |
-| 7 | Analytics: Vercel page views + Supabase `track()` + event catalog | `feat/analytics` | planned |
+| 7 | Analytics: Vercel page views + Supabase `track()` + event catalog | `feat/analytics` | in review |
 
 ## Architecture decisions
 
@@ -51,7 +51,7 @@ No email verification (`mailer_autoconfirm`). Social providers are wired in conf
 Dev, preview and prod all use the production project. Schema migrations are applied on merge (owner blanket authorization). Browser verification uses a clearly-labelled test Jolly (`[TEST] …`) and `test+*@jollymarket.fyi` users only.
 
 ### ADR-009 — Analytics split
-Vercel Web Analytics (Hobby) for page views; product events through `track()` → `analytics_events` table in Supabase. Catalog in `docs/analytics.md`.
+Vercel Web Analytics (Hobby) for page views; product events through a typed `track()` → `track_event` RPC (SECURITY DEFINER, allow-listed names, `user_id` from the session, per-browser `anon_id` for funnels) → `analytics_events` (no client read access). Catalog and funnel SQL in `docs/analytics.md`; a DB test keeps the SQL allow-list and the TS catalog identical.
 
 ### ADR-010 — `markets.b` materialized at creation (diverges from PRD §2)
 PRD allows `Market.b = NULL → DEFAULT_B`. If the default ever changed, NULL markets would silently change `b` mid-life, breaking path independence (PRD §6). `create_market` copies `jollies.default_b` (25, equal to `DEFAULT_B` in lmsr.ts — asserted by a DB test) into `markets.b NOT NULL`.

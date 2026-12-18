@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Card, Field } from "@/components/ui";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm({ next, linkError }: { next: string; linkError: boolean }) {
@@ -23,10 +24,12 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
     if (mode === "password") {
       const { error } = await supabase.auth.signInWithPassword({ email, password: String(form.get("password")) });
       if (error) {
+        track("login_failed", { method: "password" });
         setError(error.message);
         setBusy(false);
         return;
       }
+      track("login_completed", { method: "password" });
       router.replace(next);
       router.refresh();
       return;
@@ -37,7 +40,10 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
     });
     setBusy(false);
     if (error) setError(error.message);
-    else setSent(true);
+    else {
+      track("magic_link_requested");
+      setSent(true);
+    }
   }
 
   return (

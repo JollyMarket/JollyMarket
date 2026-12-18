@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { Alert, Button, Card } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { LocalDate } from "./local-date";
 
@@ -68,6 +69,10 @@ export function InvitePanel({ jollyId, invites, full }: { jollyId: string; invit
       setError(friendlyError(error));
       return;
     }
+    track("invite_link_created", {
+      expires: String(form.get("expiry") ?? "never") as "never" | "24h" | "7d",
+      max_uses: maxUses ? Number(maxUses) : null,
+    });
     startTransition(() => router.refresh());
   }
 
@@ -154,6 +159,7 @@ function InviteItem({ invite, url }: { invite: InviteRow; url: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      track("invite_link_copied");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

@@ -7,6 +7,7 @@ import { Markdown } from "@/components/markdown";
 import { Alert, Button, Card } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { formatChance } from "@/lib/format";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -71,6 +72,10 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
         setError(friendlyError(error));
         continue;
       }
+      track("evidence_uploaded", {
+        kind: file.type.startsWith("image/") ? "image" : file.type === "application/pdf" ? "pdf" : file.type === "text/plain" ? "text" : "other",
+        size_kb: Math.round(file.size / 1024),
+      });
       setEvidence((prev) => [
         ...prev,
         {
@@ -98,6 +103,7 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
       setBusy(false);
       return;
     }
+    track("market_resolved", { evidence_count: evidence.length, has_writeup: writeup.trim().length > 0 });
     router.push(`/j/${jollyId}?m=${marketId}`);
     router.refresh();
   }
@@ -112,6 +118,7 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
       setBusy(false);
       return;
     }
+    track("market_cancelled", { has_reason: reason.trim().length > 0 });
     router.push(`/j/${jollyId}?m=${marketId}`);
     router.refresh();
   }

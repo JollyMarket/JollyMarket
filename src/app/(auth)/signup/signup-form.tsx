@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Card, Field } from "@/components/ui";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 export function SignupForm({ next }: { next: string }) {
@@ -27,10 +28,12 @@ export function SignupForm({ next }: { next: string }) {
       },
     });
     if (error) {
+      track("signup_failed", { via_invite: joining });
       setError(error.message);
       setBusy(false);
       return;
     }
+    track("signup_completed", { via_invite: joining });
     if (!data.session) {
       // Only if email confirmation gets re-enabled on the project.
       setError("Check your inbox to confirm your email, then sign in.");

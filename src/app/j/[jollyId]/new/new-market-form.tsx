@@ -6,6 +6,7 @@ import { DEFAULT_B, initialQ, maxSubsidy } from "@shared/lmsr";
 import { Alert, Button, Card, Field } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { formatTokens } from "@/lib/format";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 const MAX_OUTCOMES = 10;
@@ -50,6 +51,12 @@ export function NewMarketForm({ jollyId }: { jollyId: string }) {
       setBusy(false);
       return;
     }
+    track("market_created", {
+      market_type: kind,
+      outcomes: outcomes.length,
+      has_close_time: Boolean(close),
+      opening_price_set: kind === "binary" && openingPct !== 50,
+    });
     router.push(`/j/${jollyId}?m=${data}`);
     router.refresh();
   }

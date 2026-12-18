@@ -14,7 +14,7 @@ Score the code path on four questions. Any **yes** on (1) or (2) → *test-criti
 | Bucket | Requirement | Examples |
 |---|---|---|
 | **Test-critical** | Must be tested before merge. Pricing math and trade planning: 100% line/branch/function coverage enforced by Vitest thresholds. | `lmsr.ts`, `trade-plan.ts`, `apply_trade`, `resolve_market`, `cancel_market`, RLS policies, invite acceptance, role checks |
-| **Test-preferred** | Test when the cost is proportionate; otherwise justify in the PR. | `board.ts` reducer/selectors, `format.ts`, `errors.ts`, `safe-next.ts`, analytics event validation |
+| **Test-preferred** | Test when the cost is proportionate; otherwise justify in the PR. | `board.ts` reducer/selectors, `format.ts`, `errors.ts`, `safe-next.ts`, `track_event` allow-list parity, `tokensBucket` |
 | **Test-optional** | Covered by browser verification screenshots; no unit test expected. | presentational components, layout, marketing copy, styling |
 
 ## Layers
