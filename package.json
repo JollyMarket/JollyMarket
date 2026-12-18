@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:db": "vitest run --config vitest.db.config.ts",
+    "test:db": "scripts/with-test-db.sh vitest run --config vitest.db.config.mts",
     "check:functions": "deno check supabase/functions/*/index.ts"
   },
   "dependencies": {

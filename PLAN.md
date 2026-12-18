@@ -10,7 +10,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 0 | Repo bootstrap, PRD | `main` | done |
 | 1 | Scaffold: Next.js, tooling, CI, docs skeleton, Vercel | `feat/scaffold` | done (#1) |
 | 2 | LMSR math library (100% coverage) + pricing doc | `feat/lmsr` | in review |
-| 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | planned |
+| 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | in review |
 | 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | planned |
 | 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | planned |
 | 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | planned |
@@ -52,6 +52,18 @@ Dev, preview and prod all use the production project. Schema migrations are appl
 
 ### ADR-009 — Analytics split
 Vercel Web Analytics (Hobby) for page views; product events through `track()` → `analytics_events` table in Supabase. Catalog in `docs/analytics.md`.
+
+### ADR-010 — `markets.b` materialized at creation (diverges from PRD §2)
+PRD allows `Market.b = NULL → DEFAULT_B`. If the default ever changed, NULL markets would silently change `b` mid-life, breaking path independence (PRD §6). `create_market` copies `jollies.default_b` (25, equal to `DEFAULT_B` in lmsr.ts — asserted by a DB test) into `markets.b NOT NULL`.
+
+### ADR-011 — Treasury funds starting balances through the ledger
+Starting balances are a `grant` transfer treasury → user on join, so every balance is explained by ledger entries and the per-Jolly sum of balances is always exactly 0. The treasury's negative balance is the "mint" (PRD §4). Ledger types: `grant | trade | payout | refund | sweep`.
+
+### ADR-012 — Writes only through SECURITY DEFINER RPCs
+Clients get `SELECT` under RLS and nothing else (except editing their own profile's `username`/`display_name`). All mutations are PL/pgSQL functions with `search_path = ''`, explicit grants, and custom SQLSTATEs (`JM4xx`/`JM500`). `apply_trade` is `service_role`-only.
+
+### ADR-013 — DB tests against a stubbed Supabase
+`supabase/tests/bootstrap.sql` stubs `auth.users`, `auth.uid()`, roles, `storage.*` and the realtime publication; migrations then run on a throwaway Postgres (local temp cluster or the CI service container). Faster and Docker-free versus `supabase start`; the stub mirrors only the contracts the migrations use.
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
