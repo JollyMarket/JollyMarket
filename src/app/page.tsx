@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CtaLink } from "@/components/track";
 import { Logo } from "@/components/logo";
 import { buttonClass } from "@/components/ui";
@@ -29,13 +30,16 @@ const STEPS = [
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <Logo />
-        <nav className="flex items-center gap-2">
-          <CtaLink cta="nav_signin" href="/login" className={buttonClass("ghost")}>
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <Logo compact />
+        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main navigation">
+          <Link href="/about" className={buttonClass("ghost", "px-2.5 sm:px-4")}>
+            About
+          </Link>
+          <CtaLink cta="nav_signin" href="/login" className={buttonClass("ghost", "px-2.5 sm:px-4")}>
             Sign in
           </CtaLink>
-          <CtaLink cta="nav_signup" href="/signup" className={buttonClass("primary")}>
+          <CtaLink cta="nav_signup" href="/signup" className={buttonClass("primary", "px-3 sm:px-4")}>
             Create a Jolly
           </CtaLink>
         </nav>
@@ -197,9 +201,12 @@ export default function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>© 2026 JollyMarket · Fictional tokens, real bragging rights.</span>
-          <a className="underline" href="mailto:hello@jollymarket.fyi">
-            hello@jollymarket.fyi
-          </a>
+          <span className="flex gap-5">
+            <Link className="underline" href="/about">About</Link>
+            <a className="underline" href="mailto:hello@jollymarket.fyi">
+              hello@jollymarket.fyi
+            </a>
+          </span>
         </div>
       </footer>
     </div>

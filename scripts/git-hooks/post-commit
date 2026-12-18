@@ -1,0 +1,20 @@
+#!/bin/sh
+# JollyMarket about-sessions post-commit hook: regenerate for review; never stage or commit.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+artifact=src/data/about-sessions.json
+
+if [ ! -f scripts/update-about-sessions.ts ]; then
+  exit 0
+fi
+if ! git diff --quiet -- "$artifact" || ! git diff --cached --quiet -- "$artifact"; then
+  echo "about-sessions: skipped; $artifact already has local changes" >&2
+  exit 0
+fi
+
+npm run about:sessions
+if ! git diff --quiet -- "$artifact"; then
+  echo "about-sessions: review $artifact and include it in a later commit" >&2
+fi
