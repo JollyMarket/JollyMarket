@@ -33,7 +33,11 @@ The UI takes a **token amount** $A$ for buys (Polymarket-style). Inverting the c
 
 $$\Delta(A) = b \ln\!\left(1 + \frac{e^{A/b} - 1}{p_i}\right)$$
 
-The code uses `log1p`/`expm1` for these so tiny trades stay accurate.
+The code uses `log1p`/`expm1` for these so tiny trades stay accurate, and switches to algebraically equal factored forms once $\Delta/b > 1$ (or $A/b > 1$) so huge trades and saturated prices never overflow:
+
+$$\text{cost} = \Delta + b\ln\!\left(p_i + (1-p_i)e^{-\Delta/b}\right) \qquad \Delta(A) = A + b\left(\ln\!\left(1-(1-p_i)e^{-A/b}\right) - \ln p_i\right)$$
+
+$1 - p_i$ is summed from the other outcomes' prices rather than subtracted, so it keeps precision when $p_i \approx 1$.
 
 ### Opening price
 
@@ -60,8 +64,9 @@ flowchart LR
 
 | Quantity | Value |
 |---|---|
-| Max market-maker loss, binary | $b \ln 2 \approx 17.33$ tokens |
-| Max market-maker loss, $N$ outcomes | $b \ln N$ |
+| Max market-maker loss, binary opened at 0.50 | $b \ln 2 \approx 17.33$ tokens |
+| Max market-maker loss, $N$ outcomes opened uniform | $b \ln N$ |
+| Max market-maker loss, any opening vector $q^0$ | $-b \ln \min_i p_i(q^0)$ — e.g. opened at YES 0.70 → $-25\ln 0.3 \approx 30.10$; at the 0.01/0.99 limits → ≈ 115 |
 | Price move per share near 0.5 | $\approx 1/(4b) = 0.01$ |
 | Spend 10 tokens on YES at 0.50 | buys ≈ 17.1 shares, YES → ≈ 0.665 |
 | Spend 25 tokens on YES at 0.50 | buys ≈ 37.2 shares, YES → ≈ 0.82 |

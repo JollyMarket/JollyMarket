@@ -14,8 +14,11 @@ export const DEFAULT_B = 25;
 /** Token amounts are stored with two decimals (numeric(14,2)). */
 export const TOKEN_SCALE = 100;
 
-/** Tolerance used when snapping float results to cents. */
-const CENT_EPSILON = 1e-7;
+/** Tolerance (in cents) used when snapping float results to cents. */
+const CENT_EPSILON = 1e-9;
+
+/** Above this Δ/b the log1p forms overflow; switch to the factored forms. */
+const LARGE_X = 1;
 
 export class LmsrError extends Error {
   constructor(message: string) {
@@ -77,34 +80,56 @@ export function price(q: readonly number[], b: number, i: number): number {
   return prices(q, b)[i];
 }
 
+/** p_i and 1 − p_i, the latter summed from the other outcomes so it keeps precision when p_i ≈ 1. */
+function priceAndRest(q: readonly number[], b: number, i: number): [number, number] {
+  assertQ(q);
+  assertOutcome(q, i);
+  const ps = prices(q, b);
+  return [ps[i], ps.reduce((s, p, j) => (j === i ? s : s + p), 0)];
+}
+
 /**
  * Exact (unrounded) cost of buying `shares` of outcome i:
- * C(q + Δe_i) − C(q) = b · ln(1 + p_i (e^{Δ/b} − 1)).
+ * C(q + Δe_i) − C(q) = b · ln(1 + p_i (e^{Δ/b} − 1))
+ *                    = Δ + b · ln(p_i + (1 − p_i) e^{−Δ/b})   (used for large Δ/b)
  */
 export function buyCost(q: readonly number[], b: number, i: number, shares: number): number {
   assertPositive("shares", shares);
-  const p = price(q, b, i);
-  return assertFiniteResult("cost", b * Math.log1p(p * Math.expm1(shares / b)));
+  const [p, rest] = priceAndRest(q, b, i);
+  const x = shares / b;
+  const c = x <= LARGE_X ? b * Math.log1p(p * Math.expm1(x)) : shares + b * Math.log(p + rest * Math.exp(-x));
+  return assertFiniteResult("cost", c);
 }
 
 /**
  * Exact (unrounded) proceeds of selling `shares` of outcome i back to the market maker:
- * C(q) − C(q − Δe_i) = −b · ln(1 + p_i (e^{−Δ/b} − 1)).
+ * C(q) − C(q − Δe_i) = −b · ln(1 + p_i (e^{−Δ/b} − 1))
+ *                    = −b · ln((1 − p_i) + p_i e^{−Δ/b})   (log-add-exp form for large Δ/b)
  */
 export function sellProceeds(q: readonly number[], b: number, i: number, shares: number): number {
   assertPositive("shares", shares);
-  const p = price(q, b, i);
-  return -b * Math.log1p(p * Math.expm1(-shares / b));
+  const [p, rest] = priceAndRest(q, b, i);
+  const x = shares / b;
+  if (x <= LARGE_X) return -b * Math.log1p(p * Math.expm1(-x));
+  const lr = Math.log(rest);
+  const lp = Math.log(p) - x;
+  const m = Math.max(lr, lp);
+  return assertFiniteResult("proceeds", -b * (m + Math.log(Math.exp(lr - m) + Math.exp(lp - m))));
 }
 
 /**
  * Shares of outcome i obtained for spending exactly `amount` tokens (closed-form inverse of buyCost):
- * Δ = b · ln(1 + (e^{A/b} − 1) / p_i).
+ * Δ = b · ln(1 + (e^{A/b} − 1) / p_i)
+ *   = A + b · (ln(1 − (1 − p_i) e^{−A/b}) − ln p_i)   (used for large A/b)
  */
 export function sharesForSpend(q: readonly number[], b: number, i: number, amount: number): number {
   assertPositive("amount", amount);
-  const p = price(q, b, i);
-  return assertFiniteResult("shares", b * Math.log1p(Math.expm1(amount / b) / p));
+  const [p, rest] = priceAndRest(q, b, i);
+  const y = amount / b;
+  const s = y <= LARGE_X
+    ? b * Math.log1p(Math.expm1(y) / p)
+    : amount + b * (Math.log1p(-rest * Math.exp(-y)) - Math.log(p));
+  return assertFiniteResult("shares", s);
 }
 
 /**
@@ -122,13 +147,12 @@ export function initialQ(outcomes: number, b: number, yesPrice?: number): number
   return [b * Math.log(yesPrice / (1 - yesPrice)), 0];
 }
 
-/** Worst-case market-maker subsidy for N outcomes starting at uniform prices: b · ln N. */
-export function maxSubsidy(outcomes: number, b: number): number {
-  assertB(b);
-  if (!Number.isInteger(outcomes) || outcomes < 2) {
-    throw new LmsrError(`a market needs at least 2 outcomes, got ${outcomes}`);
-  }
-  return b * Math.log(outcomes);
+/**
+ * Worst-case market-maker loss from opening vector q0: −b · ln(min_i p_i(q0)).
+ * Uniform start gives b · ln N; a binary opened at YES = p gives −b · ln(min(p, 1 − p)).
+ */
+export function maxSubsidy(q0: readonly number[], b: number): number {
+  return -b * Math.log(Math.min(...prices(q0, b)));
 }
 
 /** Round a token amount down to the cent (used for proceeds paid to traders). */
@@ -223,6 +247,7 @@ export function priceHistory(
   const points: PricePoint[] = [{ at: start, prices: prices(q, b) }];
   for (const t of trades) {
     assertOutcome(q, t.outcome);
+    assertPositive("shares", t.shares);
     q[t.outcome] += t.side === "buy" ? t.shares : -t.shares;
     points.push({ at: t.at, prices: prices(q, b) });
   }

@@ -80,6 +80,20 @@ describe("buyCost / sellProceeds", () => {
     expect(sellProceeds([14, 1], b, 0, 9)).toBeCloseTo(c, 10);
   });
 
+  it("agree with the cost-function difference on both sides of the large-Δ switch", () => {
+    for (const shares of [24.9, 25, 25.1, 60]) {
+      expect(buyCost([3, -2], b, 0, shares)).toBeCloseTo(naiveCost([3 + shares, -2], b) - naiveCost([3, -2], b), 9);
+      expect(sellProceeds([80, 10], b, 0, shares)).toBeCloseTo(naiveCost([80, 10], b) - naiveCost([80 - shares, 10], b), 9);
+    }
+  });
+
+  it("stay finite for huge trades and saturated prices", () => {
+    expect(buyCost([0, 0], b, 0, 100_000)).toBeCloseTo(100_000 - b * Math.log(2), 6);
+    expect(sellProceeds([100_000, 0], b, 0, 20_000)).toBeCloseTo(20_000, 6);
+    // Worthless shares (price underflowed to 0) sell for nothing.
+    expect(sellProceeds([0, 1e6], 1, 0, 10)).toBeCloseTo(0, 12);
+  });
+
   it("costs less than the share count (price < 1) and more than 0", () => {
     const c = buyCost([0, 0], b, 0, 10);
     expect(c).toBeGreaterThan(0);
@@ -112,6 +126,11 @@ describe("sharesForSpend", () => {
 
   it("throws when the result is not representable", () => {
     expect(() => sharesForSpend([0, 1e6], 1, 0, 1)).toThrow(LmsrError);
+    expect(() => sharesForSpend([0, 1e6], 1, 0, 10)).toThrow(LmsrError);
+  });
+
+  it("stays exact for spends far beyond the log1p range", () => {
+    expect(sharesForSpend([0, 0], b, 0, 20_000)).toBeCloseTo(20_000 + b * Math.log(2), 6);
   });
 });
 
@@ -136,16 +155,18 @@ describe("initialQ / maxSubsidy", () => {
     expect(() => initialQ(2, 0)).toThrow(LmsrError);
   });
 
-  it("bounds the market maker's loss by b·ln N (≈17.33 for binary, b=25)", () => {
-    expect(maxSubsidy(2, b)).toBeCloseTo(17.328679, 5);
+  it("bounds the market maker's loss by −b·ln(min p) of the opening prices", () => {
+    expect(maxSubsidy([0, 0], b)).toBeCloseTo(b * Math.log(2), 12);
+    expect(maxSubsidy([0, 0, 0], b)).toBeCloseTo(b * Math.log(3), 12);
     for (const k of [10, 100, 1000]) {
-      const loss = k - buyCost([0, 0], b, 0, k);
-      expect(loss).toBeLessThan(maxSubsidy(2, b));
+      expect(k - buyCost([0, 0], b, 0, k)).toBeLessThan(maxSubsidy([0, 0], b));
     }
-    expect(1000 - buyCost([0, 0], b, 0, 1000)).toBeCloseTo(maxSubsidy(2, b), 6);
-    expect(() => maxSubsidy(1, b)).toThrow(LmsrError);
-    expect(() => maxSubsidy(2.5, b)).toThrow(LmsrError);
-    expect(() => maxSubsidy(2, -1)).toThrow(LmsrError);
+    expect(1000 - buyCost([0, 0], b, 0, 1000)).toBeCloseTo(maxSubsidy([0, 0], b), 6);
+    // Opened at YES = 0.7: the cheap side (NO at 0.3) sets the bound, −25·ln 0.3 ≈ 30.10.
+    const q0 = initialQ(2, b, 0.7);
+    expect(maxSubsidy(q0, b)).toBeCloseTo(-b * Math.log(0.3), 10);
+    expect(1000 - buyCost(q0, b, 1, 1000)).toBeCloseTo(maxSubsidy(q0, b), 6);
+    expect(() => maxSubsidy([0], b)).toThrow(LmsrError);
   });
 });
 
@@ -155,6 +176,8 @@ describe("token rounding", () => {
     expect(floorTokens(0.29)).toBe(0.29);
     expect(floorTokens(0.1 + 0.2)).toBe(0.3);
     expect(floorTokens(0)).toBe(0);
+    // Never rounds up into the next cent, even a hair below it.
+    expect(floorTokens(0.2899999999)).toBe(0.28);
   });
 
   it("roundTokens rounds half up", () => {
@@ -216,9 +239,12 @@ describe("priceHistory", () => {
     expect(h[3].prices[0]).toBeCloseTo(final[0], 12);
   });
 
-  it("rejects unknown outcomes", () => {
+  it("rejects unknown outcomes and non-positive sizes", () => {
     expect(() => priceHistory([0, 0], b, [{ outcome: 2, side: "buy", shares: 1, at: "x" }], "t0")).toThrow(
       LmsrError,
+    );
+    expect(() => priceHistory([0, 0], b, [{ outcome: 0, side: "sell", shares: -3, at: "x" }], "t0")).toThrow(
+      /shares/,
     );
   });
 });
@@ -245,7 +271,7 @@ describe("input validation", () => {
   });
 
   it("rejects non-representable buy costs", () => {
-    expect(() => buyCost([0, 0], 1, 0, 1e6)).toThrow(/not representable/);
+    expect(() => buyCost([0, 1e6], 1, 0, 1000)).toThrow(/not representable/);
   });
 
   it("LmsrError carries its name", () => {
