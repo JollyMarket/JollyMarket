@@ -263,6 +263,18 @@ describe("resolution", () => {
     await expectCode(trade(alice, market, 0, "buy", 1), "JM409");
   });
 
+  it("losing positions are zeroed on resolution too", async () => {
+    const { owner, jolly, users } = await seedJolly(2);
+    const [alice, bob] = users;
+    const market = await seedMarket(owner, jolly);
+    await trade(alice, market, 0, "buy", 20);
+    await trade(bob, market, 1, "buy", 15);
+    await rpc(owner, "resolve_market", { p_market: market, p_winning_outcome: (await marketState(market)).outcomes[0].id });
+    const open = (await asAdmin<{ n: number }>("select count(*)::int as n from public.positions where market_id = $1 and shares > 0", [market])).rows[0];
+    expect(open.n).toBe(0);
+    await expectConserved(jolly);
+  });
+
   it("the market author can resolve even without a live grant; outsiders cannot see it", async () => {
     const { owner, jolly, users } = await seedJolly(1);
     const author = users[0];

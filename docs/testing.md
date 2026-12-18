@@ -26,5 +26,7 @@ Score the code path on four questions. Any **yes** on (1) or (2) → *test-criti
 | Edge Function types | `deno check` | `npm run check:functions`, CI `quality` job |
 | UI verification | Playwright screenshots | per PR, saved to `verifications/<PR>/` |
 | Docs diagrams | `npm run docs:check` renders every mermaid block with the mermaid package in headless Chromium | CI `docs` job |
+| Synthetic end-to-end | Playwright drives the real UI against the production project with clearly-labelled synthetic data; verifies pricing/ledger/standings algorithms step by step, purges everything, then audits for leftovers. Not in CI (prod-mutating) — run on demand: `docs/e2e.md`. | `e2e/`, `npm run e2e:synthetic`; latest report committed at `e2e/reports/latest.md` |
+| Synthetic end-to-end | Playwright drives the real UI against the production project with clearly-labelled synthetic data; verifies pricing/ledger/standings algorithms step by step, then purges everything and audits for leftovers. Not in CI (prod-mutating) — run on demand: `docs/e2e.md`. | `e2e/`, `npm run e2e:synthetic`; report in `e2e/reports/latest.md` |
 
 Production data is never used by automated tests.

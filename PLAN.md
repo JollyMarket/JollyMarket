@@ -18,7 +18,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 8 | Docs sync | `docs/readme-sync` | done (#8) |
 | 9 | Mermaid fix + diagram render check in CI | `fix/mermaid-flows` | done (#9) |
 | 10 | Feature: Standings | `feat/standings` | in review |
-| 11 | Synthetic end-to-end correctness suite (against prod) | `feat/e2e-synthetic` | planned |
+| 11 | Synthetic end-to-end correctness suite (against prod) | `feat/e2e-synthetic` | done (#11); first run 712/716 checks, bug it found fixed in #12 |
 | 12 | Branded email via Resend SMTP | `chore/email-resend` | blocked: nameservers + Resend admin key |
 
 ## Feature: Standings
