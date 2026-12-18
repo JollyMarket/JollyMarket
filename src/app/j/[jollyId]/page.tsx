@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Board } from "@/components/board/board";
 import type { Member } from "@/lib/board";
 import { loadJollyShell } from "@/lib/jolly-shell";
-import { standingsAt } from "@/lib/standings";
-import { loadStandingsHistory } from "@/lib/standings-data";
+import { rankMovement, standingsAt } from "@/lib/standings";
+import { loadCurrentStandings, loadStandingsHistory } from "@/lib/standings-data";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: PageProps<"/j/[jollyId]">): Promise<Metadata> {
@@ -17,9 +17,9 @@ export default async function JollyBoardPage({ params }: PageProps<"/j/[jollyId]
   const shell = await loadJollyShell(jollyId);
   const supabase = await createClient();
 
-  const history = await loadStandingsHistory(jollyId);
+  const [standingsNow, history] = await Promise.all([loadCurrentStandings(jollyId), loadStandingsHistory(jollyId)]);
   const renderedAt = new Date();
-  const prevRanks24h = Object.fromEntries(standingsAt(history, new Date(renderedAt.getTime() - 86_400_000)).map((s) => [s.userId, s.rank]));
+  const movement24h = rankMovement(standingsNow, standingsAt(history, new Date(renderedAt.getTime() - 86_400_000)));
 
   const [markets, outcomes, trades, positions, members, resolutions] = await Promise.all([
     supabase
@@ -61,7 +61,7 @@ export default async function JollyBoardPage({ params }: PageProps<"/j/[jollyId]
       creatorId={shell.jolly.creatorId}
       serverNow={renderedAt.toISOString()}
       startingBalance={history.startingBalance}
-      prevRanks24h={prevRanks24h}
+      movement24h={movement24h}
       initial={{
         markets: markets.data ?? [],
         outcomes: outcomes.data ?? [],

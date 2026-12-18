@@ -21,12 +21,11 @@ interface Props {
   jollyId: string;
   onClose: () => void;
   onTradeStart: () => void;
-  onTradeFailed: () => void;
   onTraded: (marketId: string) => void;
 }
 
 /** Market detail: centered dialog on desktop, full-screen sheet on mobile. URL-driven (?m=<id>). */
-export function MarketModal({ state, market, initialOutcomeId, me, now, canResolve, jollyId, onClose, onTradeStart, onTradeFailed, onTraded }: Props) {
+export function MarketModal({ state, market, initialOutcomeId, me, now, canResolve, jollyId, onClose, onTradeStart, onTraded }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const outs = outcomesOf(state, market.id);
   const ps = marketPrices(state, market.id);
@@ -300,7 +299,6 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
               initialOutcomeId={initialOutcomeId}
               now={now}
               onTradeStart={onTradeStart}
-              onTradeFailed={onTradeFailed}
               onTraded={onTraded}
             />
             {canResolve && market.status === "open" ? (
