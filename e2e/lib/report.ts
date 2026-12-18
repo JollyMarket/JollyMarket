@@ -155,14 +155,30 @@ export function renderMarkdown(r: Report): string {
   return out.join("\n");
 }
 
-/** Writes `<runId>.json/.md` and refreshes `latest.json/.md` (the committed copy). */
-export function writeReports(dir: string, r: Report): { json: string; md: string } {
+export interface WriteOptions {
+  /** Basename of the refreshed copy: `latest` (full suite, default) or e.g. `latest-stress`. */
+  latest?: string;
+  /** Replaces the report's top-level heading. */
+  title?: string;
+  /** Markdown appended before the step details (scenario narrative tables). */
+  extraMarkdown?: string;
+}
+
+/** Writes `<runId>.json/.md` and refreshes `<latest>.json/.md` (the committed copy). */
+export function writeReports(dir: string, r: Report, opts: WriteOptions = {}): { json: string; md: string } {
   mkdirSync(dir, { recursive: true });
   const json = path.join(dir, `${r.runId}.json`);
   const md = path.join(dir, `${r.runId}.md`);
+  const latest = opts.latest ?? "latest";
+  let text = renderMarkdown(r);
+  if (opts.title) text = text.replace(/^# .*$/m, `# ${opts.title} \`${r.runId}\``);
+  if (opts.extraMarkdown) text = text.replace("## Step details", `${opts.extraMarkdown.trim()}\n\n## Step details`);
   writeFileSync(json, JSON.stringify(r, (_k, v) => (v instanceof Date ? v.toISOString() : v), 2) + "\n");
-  writeFileSync(md, renderMarkdown(r) + "\n");
-  copyFileSync(json, path.join(dir, "latest.json"));
-  copyFileSync(md, path.join(dir, "latest.md"));
+  writeFileSync(md, text + "\n");
+  // An aborted run (e.g. sign-up rate limit) has nothing worth committing: keep the last complete report.
+  if (!r.aborted) {
+    copyFileSync(json, path.join(dir, `${latest}.json`));
+    copyFileSync(md, path.join(dir, `${latest}.md`));
+  }
   return { json, md };
 }

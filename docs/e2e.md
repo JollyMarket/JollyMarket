@@ -86,6 +86,64 @@ Production is shared with real users, so the suite is restricted by construction
 | S23 | Post-settlement standings = cash; analytics events recorded for `signup_completed`, `jolly_created`, `invite_accepted`, `trade_completed`, `market_resolved`, `market_cancelled`, `market_created`, `standings_viewed`, `invite_viewed` (incl. pinned anon ids), `invite_link_created`, `market_maker_granted`, `evidence_uploaded` |
 | S24–S25 | Cleanup in `finally` (Storage removal, purge Jolly, purge users) and the read-only artifact audit (zero rows in every table) |
 
+## Liquidity and stress runs
+
+Two standalone, API-level runs (no browser, no app server) sit beside the UI suite. They use the same
+synthetic patterns (`[E2E] <runId>` Jolly, `e2e+<runId>-uNN@jollymarket.fyi` members), the same
+`trade` Edge Function and RPCs, read-only SQL for verification, and the same purge + artifact audit
+(`npm run e2e:cleanup -- <runId>` works for a crashed run). Each writes its own report and refreshes its own
+committed copy (`e2e/reports/latest-b-sweep.md`, `latest-stress.md`); an aborted run leaves the
+`latest*` files alone. Shared setup lives in `e2e/lib/synth.ts`; their feature lists are
+`B_SWEEP_FEATURES` / `STRESS_FEATURES` in `e2e/coverage.ts`, so the UI suite's matrix is unchanged.
+
+```bash
+npm run e2e:b-sweep   # ~25 s: same 22-trade script at b = 5, 25, 100, 400
+npm run e2e:stress    # ~30 s (+ up to a few minutes if Supabase Auth rate-limits the 10 sign-ups)
+```
+
+**Service role, beyond cleanup.** `b` and the starting balance have no app-level setter (a market copies
+`jollies.default_b` when created; members get `jollies.starting_balance` when they join). These runs
+set both on their own `[E2E]` Jolly with the service role (`Fixture.setJolly`, refused for any other
+Jolly) so markets with different `b` exist and members can afford to saturate a market. Those updates and the
+purge RPCs are the only service-role writes; everything else is a real RPC or Edge Function call.
+
+| Run | Step | What it exercises |
+|---|---|---|
+| `b-sweep` | L01 | Ten members; four binary markets opening at 0.50 with b = 5, 25, 100, 400 |
+| | L02 | The same 22 trades (buys, partial/full sells, a round trip) on every market; each trade's status, tokens, shares and prices-after are recomputed with `quoteBuy`/`quoteSell` (a sell whose proceeds floor to 0 must be rejected with 400) |
+| | L03 | DB `q` and prices = replay; version, Σ signed shares, positions, market account, ledger pairs; worst-case market-maker loss ≤ `b·ln 2` |
+| | L04 | Larger `b` ⇒ strictly smaller first-trade and mean price moves. The report tabulates the price path and impact per `b` |
+| `stress` | X01 | Ten members (owner 100 tokens, others 2000); six markets: b = 25 ×3, b = 1, b = 5, b = 5 with three outcomes |
+| | X02 | Nine members buy 5 tokens of YES at the same instant, three rounds. Responses must be 200 or 409; the committed buys, ordered by price-after, must equal a serial `quoteBuy` replay; version = successes; `q` = Σ shares; 409s cost nothing |
+| | X03 | One member fires six parallel 30-token buys with 100 tokens: at most ⌊100/30⌋ succeed and the balance never goes negative |
+| | X04 | One member fires five parallel sells of 40% of a position: one or two succeed; position and balance reconcile |
+| | X05 | Nine members × three waves of random buys and sells on both outcomes; money and position invariants hold afterwards |
+| | X06 | Cent boundaries: buy 0.01 and sell it back returns 0.01 and the original `q`; a sub-cent-proceeds sell is refused; selling `held + 1e-10` snaps to the holding, `held + 1e-6` is refused (409); an exact-balance buy empties the account to 0.00; one cent more is 402 with no side effects; sub-cent amounts are 400 |
+| | X07–X09 | Saturation. b = 1: one 900-token buy makes prices exactly `[1, 0]`, both sides are probed, and selling back returns the stake (≥ 899.98) and 50/50. b = 5: ramp to YES = 1, NO ≈ 1e-72; buy the near-impossible side (0.01 tokens buys ≈ 800 shares); a 1000-token NO buy flips the market. 3 outcomes: Alpha → 1 and trades on Beta/Gamma. Every probe must be a clean 200 or 4xx (never 5xx); a 200 has finite quantities, prices in [0, 1] summing to 1 and the right `q` delta; a rejection leaves version and `q` untouched |
+| | X10 | Resolve four stressed markets and cancel two: payouts = `round(shares, 2)`, refunds = `max(0, net cost)`, no open positions, treasury absorbs cash − paid, resolved-market loss ≤ `maxSubsidy` + rounding, market accounts swept to 0 |
+| | X11 | Whole-Jolly invariants: Σ = 0, balance = ledger, balanced pairs, no negative balances, no open positions |
+
+### Observations (not failures)
+
+These passed their checks but are behaviours worth knowing; the latest numbers are in the reports.
+
+- **Contention is visible.** With nine members trading one market at the same instant only 3–5 trades
+  commit per round and the rest get `409 the market is busy` after the Edge Function's three
+  attempts (`MAX_ATTEMPTS`, no backoff); a 27-request mixed storm saw 13–17 busy responses. No state
+  is ever corrupted, but a simultaneous crowd sees many "try again" errors. Backoff with jitter or more
+  attempts would reduce them.
+- **A buy at an extreme price is rejected with a misleading message.** Once a price is within ~1e-16 of 1,
+  a buy of that outcome yields `shares == tokens` in floating point and `apply_trade` refuses it as
+  `quote outside price bounds`. Nothing is lost (the buy would have gained nothing), but the message is wrong,
+  and the same code path is how a "buy YES 1 at price 1" fails.
+- **Dust positions cannot be sold.** A position worth under one cent is refused (`too small to sell`),
+  including when a price swing, not a small holding, made it worthless; it can only be settled by resolution.
+- **Cancel can cost the treasury more than the subsidy bound.** Refunds are `max(0, net cost)` per trader
+  (ADR-006), so a trader who sold at a profit keeps it while everyone else is refunded: the 3-outcome
+  market's cancel paid 691.52 from 669.94 of cash (treasury −21.58, against `b·ln 3 = 5.5`). Resolution stays inside the bound.
+- **Sell proceeds are floored per trade.** A round trip across the whole b = 1 curve (900-token stake) came back
+  as 899.99; rounding never favours the trader.
+
 ## Coverage matrix
 
 Coverage is declared once in `e2e/coverage.ts` as a list of features:
