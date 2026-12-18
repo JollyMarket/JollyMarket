@@ -12,6 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "test:db": "scripts/with-test-db.sh vitest run --config vitest.db.config.mts",
     "check:functions": "deno check supabase/functions/*/index.ts",
+    "check:migrations": "tsx scripts/check-migrations.mts",
+    "check:drift": "tsx scripts/check-db-drift.mts",
     "docs:check": "node scripts/check-mermaid.mjs",
     "about:sessions": "node --experimental-strip-types scripts/update-about-sessions.ts",
     "about:sessions:check": "node --experimental-strip-types scripts/update-about-sessions.ts --check",

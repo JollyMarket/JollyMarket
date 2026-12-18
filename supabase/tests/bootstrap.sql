@@ -10,6 +10,11 @@ end
 $$;
 
 grant usage on schema public to anon, authenticated, service_role;
+-- Supabase's default privileges on public: every new table, function and sequence is granted to the
+-- API roles, so migrations must revoke explicitly (scripts/check-db-drift.mts compares against prod).
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 
 create schema auth;
 grant usage on schema auth to anon, authenticated, service_role;

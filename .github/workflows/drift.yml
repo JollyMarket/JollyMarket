@@ -1,0 +1,42 @@
+name: Database drift
+
+# Fails when production differs from what supabase/migrations builds: a migration that never ran, or a
+# grant, policy or function changed outside migrations (dashboard, manual SQL). Runs after every
+# deploy and daily, since out-of-band changes don't come with a push.
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 13 * * *"
+
+jobs:
+  drift:
+    name: Compare production with migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      SUPABASE_PROJECT_REF: ftnbnbvysnaacadjwqix
+      SUPABASE_POOLER_HOST: aws-0-us-east-2.pooler.supabase.com
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Production connection string
+        run: |
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::secret SUPABASE_DB_PASSWORD is not set"; exit 1; }
+          password=$(jq -rn --arg p "$SUPABASE_DB_PASSWORD" '$p|@uri')
+          echo "::add-mask::$password"
+          echo "PROD_DATABASE_URL=postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres" >> "$GITHUB_ENV"
+      - run: npm run check:drift
