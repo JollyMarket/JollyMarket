@@ -1,0 +1,5 @@
+# Keep the README and the latest committed summary; per-run reports, JSON and screenshots stay local.
+*
+!.gitignore
+!README.md
+!latest.md

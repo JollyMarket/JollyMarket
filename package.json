@@ -12,7 +12,9 @@
     "test:coverage": "vitest run --coverage",
     "test:db": "scripts/with-test-db.sh vitest run --config vitest.db.config.mts",
     "check:functions": "deno check supabase/functions/*/index.ts",
-    "docs:check": "node scripts/check-mermaid.mjs"
+    "docs:check": "node scripts/check-mermaid.mjs",
+    "e2e:synthetic": "tsx e2e/synthetic.ts",
+    "e2e:cleanup": "tsx e2e/synthetic.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -38,6 +40,7 @@
     "pg": "^8.23.1",
     "playwright": "^1.66.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }
