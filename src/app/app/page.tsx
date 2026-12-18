@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { Card } from "@/components/ui";
 import { formatTokens } from "@/lib/format";
+import { loadCurrentStandings } from "@/lib/standings-data";
 import { createClient } from "@/lib/supabase/server";
 import { CreateJollyForm } from "./create-jolly-form";
 
@@ -39,6 +40,16 @@ export default async function AppHome() {
       : [],
   );
   const username = profile?.username ?? "";
+  // Toy scale: a handful of Jollies per user, each a few small queries (cached per request).
+  const ranks = new Map(
+    await Promise.all(
+      jollies.map(async (j) => {
+        const s = await loadCurrentStandings(j.id);
+        const mine = s.find((x) => x.userId === userId);
+        return [j.id, mine ? { rank: mine.rank, of: s.length, netWorth: mine.netWorth } : null] as const;
+      }),
+    ),
+  );
 
   return (
     <>
@@ -62,10 +73,18 @@ export default async function AppHome() {
                     {j.description ? <p className="mt-2 line-clamp-2 text-sm text-muted">{j.description}</p> : null}
                     <div className="mt-auto flex items-end justify-between gap-3 pt-5 text-sm">
                       <span className="text-muted">
+                        {(() => {
+                          const r = ranks.get(j.id);
+                          return r && r.of > 1 ? (
+                            <span className={`num mr-2 rounded-md px-1.5 py-0.5 font-semibold ${r.rank === 1 ? "bg-gold/15 text-ink" : "bg-surface-2 text-ink"}`}>
+                              {r.rank === 1 ? "✦ " : ""}#{r.rank} of {r.of}
+                            </span>
+                          ) : null;
+                        })()}
                         <span className="num">{j.members}</span> {j.members === 1 ? "member" : "members"}
                       </span>
                       <span className="text-right">
-                        <span className="block text-xs text-muted">Your balance</span>
+                        <span className="block text-xs text-muted">Your cash</span>
                         <span className="num font-semibold">
                           <span className="text-gold" aria-hidden>
                             ✦{" "}

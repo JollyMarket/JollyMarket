@@ -13,15 +13,18 @@ export interface AppHeaderProps {
   username: string;
   balance?: number;
   isMarketMaker?: boolean;
+  /** Your standing in the current Jolly. */
+  rank?: { rank: number; of: number };
 }
 
 /** Top bar for signed-in pages: logo, Jolly switcher, section nav, balance, account menu. */
-export function AppHeader({ jolly, myJollies, username, balance, isMarketMaker }: AppHeaderProps) {
+export function AppHeader({ jolly, myJollies, username, balance, isMarketMaker, rank }: AppHeaderProps) {
   const pathname = usePathname();
   const base = jolly ? `/j/${jolly.id}` : null;
   const nav = base
     ? [
         { href: base, label: "Markets" },
+        { href: `${base}/standings`, label: "Standings" },
         { href: `${base}/members`, label: "Members" },
       ]
     : [];
@@ -49,12 +52,23 @@ export function AppHeader({ jolly, myJollies, username, balance, isMarketMaker }
             </Link>
           ) : null}
           {balance !== undefined ? (
-            <span className="num rounded-xl border border-line bg-surface px-3 py-1.5 text-sm font-semibold" title="Your tokens in this Jolly">
+            <span className="num hidden whitespace-nowrap rounded-xl border border-line bg-surface px-3 py-1.5 text-sm font-semibold sm:inline" title="Your tokens in this Jolly">
               <span className="text-gold" aria-hidden>
                 ✦{" "}
               </span>
               {formatTokens(balance)}
             </span>
+          ) : null}
+          {base && rank && rank.of > 1 ? (
+            <Link
+              href={`${base}/standings`}
+              className={`num whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-sm font-semibold ${rank.rank === 1 ? "border-gold/50 bg-gold/10 text-ink" : "border-line bg-surface"}`}
+              title={`You're #${rank.rank} of ${rank.of} by net worth — see standings`}
+              aria-label={`Rank ${rank.rank} of ${rank.of}. Open standings.`}
+            >
+              #{rank.rank}
+              <span className="font-normal text-muted">/{rank.of}</span>
+            </Link>
           ) : null}
           <AccountMenu username={username} />
         </div>

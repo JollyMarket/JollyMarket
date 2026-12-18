@@ -1,4 +1,5 @@
 import { prices as lmsrPrices } from "@shared/lmsr";
+import { currentStandings, type Standing } from "./standings";
 
 /** Client-side model of one Jolly's market board, kept live by Realtime (see components/board). */
 
@@ -165,18 +166,13 @@ export function isTradable(market: Market, now: Date = new Date()): boolean {
   return market.status === "open" && (!market.close_time || new Date(market.close_time) > now);
 }
 
-/** Balance plus mark-to-market value of open positions. */
-export function netWorth(state: BoardState, userId: string): number {
-  const member = state.members[userId];
-  let value = member?.balance ?? 0;
-  const priceCache = new Map<string, number[]>();
-  for (const p of Object.values(state.positions)) {
-    if (p.user_id !== userId || p.shares <= 0) continue;
-    const market = state.markets[p.market_id];
-    if (!market || market.status !== "open") continue;
-    if (!priceCache.has(p.market_id)) priceCache.set(p.market_id, marketPrices(state, p.market_id));
-    const outcome = state.outcomes[p.outcome_id];
-    value += p.shares * (priceCache.get(p.market_id)![outcome?.position ?? 0] ?? 0);
-  }
-  return value;
+/** Live standings for the board (same computation as the Standings page). */
+export function boardStandings(state: BoardState, startingBalance: number): Standing[] {
+  return currentStandings({
+    startingBalance,
+    members: Object.values(state.members),
+    markets: Object.values(state.markets),
+    outcomes: Object.values(state.outcomes),
+    positions: Object.values(state.positions),
+  });
 }

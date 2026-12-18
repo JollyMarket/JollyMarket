@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui";
 import {
   boardReducer,
+  boardStandings,
   initBoard,
   isTradable,
   marketVolume,
@@ -17,6 +18,7 @@ import {
   type Resolution,
   type Trade,
 } from "@/lib/board";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { useNow } from "@/lib/use-now";
 import { Leaderboard } from "./leaderboard";
@@ -31,13 +33,15 @@ export interface BoardProps {
   me: { userId: string; role: "owner" | "member"; isMarketMaker: boolean };
   /** Render-time clock from the server so relative times hydrate identically; ticks client-side after mount. */
   serverNow: string;
+  startingBalance: number;
+  movement24h: Record<string, number>;
   initial: Parameters<typeof initBoard>[0];
 }
 
 type Filter = "open" | "resolved" | "all";
 type Sort = "newest" | "volume" | "closing";
 
-export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, serverNow, initial }: BoardProps) {
+export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, serverNow, startingBalance, movement24h, initial }: BoardProps) {
   const [state, dispatch] = useReducer(boardReducer, initial, initBoard);
   const searchParams = useSearchParams();
   const openMarketId = searchParams.get("m");
@@ -47,6 +51,25 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
   const [query, setQuery] = useState("");
   const [live, setLive] = useState(false);
   const now = useNow(serverNow);
+  const standings = useMemo(() => boardStandings(state, startingBalance), [state, startingBalance]);
+  const myRank = standings.find((s) => s.userId === me.userId)?.rank;
+
+  // Rank toast: remember the rank when the user places a trade, announce it if their own trade moved them.
+  const rankAtTrade = useRef<number | null>(null);
+  const [rankToast, setRankToast] = useState<{ text: string; up: boolean } | null>(null);
+  useEffect(() => {
+    const before = rankAtTrade.current;
+    if (before === null || myRank === undefined || myRank === before) return;
+    rankAtTrade.current = null;
+    const up = myRank < before;
+    track("rank_toast_shown", { direction: up ? "up" : "down" });
+    const show = setTimeout(() => setRankToast({ up, text: `${up ? "You climbed to" : "You slipped to"} #${myRank} of ${standings.length}` }), 0);
+    const hide = setTimeout(() => setRankToast(null), 5000);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, [myRank, standings.length]);
 
   const reloadMembers = useCallback(async () => {
     const { data } = await createClient()
@@ -220,7 +243,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
       </section>
 
       <aside className="lg:pt-14">
-        <Leaderboard state={state} meId={me.userId} creatorId={creatorId} jollyId={jollyId} />
+        <Leaderboard standings={standings} movement={movement24h} meId={me.userId} creatorId={creatorId} jollyId={jollyId} />
       </aside>
 
       {openMarket ? (
@@ -234,8 +257,22 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
           canResolve={me.userId === creatorId || me.userId === openMarket.creator_id}
           jollyId={jollyId}
           onClose={closeModal}
+          onTradeStart={() => {
+            rankAtTrade.current = myRank ?? null;
+          }}
           onTraded={refreshMarket}
         />
+      ) : null}
+
+      {rankToast ? (
+        <div
+          role="status"
+          className={`fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg ${
+            rankToast.up ? "bg-pine text-on-pine" : "bg-ink text-bg"
+          }`}
+        >
+          {rankToast.up ? "▲" : "▼"} {rankToast.text}
+        </div>
       ) : null}
     </div>
   );

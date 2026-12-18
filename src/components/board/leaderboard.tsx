@@ -1,42 +1,69 @@
 "use client";
 
 import Link from "next/link";
+import { Movement } from "@/components/sparkline";
 import { formatTokens } from "@/lib/format";
-import { netWorth, type BoardState } from "@/lib/board";
+import type { Standing } from "@/lib/standings";
 
-export function Leaderboard({ state, meId, creatorId, jollyId }: { state: BoardState; meId: string; creatorId: string; jollyId: string }) {
-  const rows = Object.values(state.members)
-    .map((m) => ({ ...m, worth: netWorth(state, m.userId) }))
-    .sort((a, b) => b.worth - a.worth);
+export function Leaderboard({
+  standings,
+  movement,
+  meId,
+  creatorId,
+  jollyId,
+}: {
+  standings: Standing[];
+  /** Rank change over the last 24 hours (server-computed). */
+  movement: Record<string, number>;
+  meId: string;
+  creatorId: string;
+  jollyId: string;
+}) {
+  const top = standings.slice(0, 8);
+  const me = standings.find((s) => s.userId === meId);
+  const showMe = me && !top.some((s) => s.userId === meId);
+  const row = (s: Standing) => (
+    <li key={s.userId} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${s.userId === meId ? "bg-surface-2 font-semibold" : ""}`}>
+      <span className={`num w-5 text-right text-xs ${s.rank === 1 ? "text-gold" : "text-muted"}`}>{s.rank === 1 ? "✦" : s.rank}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {s.displayName || s.username}
+        {s.userId === creatorId ? <span className="ml-1 text-xs font-normal text-muted">creator</span> : null}
+      </span>
+      <span className="w-6 text-right">
+        <Movement delta={movement[s.userId]} />
+      </span>
+      <span className="num w-16 text-right" title={`Cash ${formatTokens(s.cash)} · in play ${formatTokens(s.positionsValue)}`}>
+        {formatTokens(s.netWorth)}
+      </span>
+    </li>
+  );
   return (
     <section className="rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-display text-lg font-semibold">Leaderboard</h2>
-        <span className="text-xs text-muted">net worth</span>
+        <h2 className="font-display text-lg font-semibold">Standings</h2>
+        <span className="text-xs text-muted">net worth · 24h</span>
       </div>
       <ol className="mt-3 space-y-1">
-        {rows.map((m, i) => (
-          <li
-            key={m.userId}
-            className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${m.userId === meId ? "bg-surface-2 font-semibold" : ""}`}
-          >
-            <span className={`num w-5 text-right text-xs ${i === 0 ? "text-gold" : "text-muted"}`}>{i === 0 ? "✦" : i + 1}</span>
-            <span className="min-w-0 flex-1 truncate">
-              {m.displayName || m.username}
-              {m.userId === creatorId ? <span className="ml-1 text-xs font-normal text-muted">creator</span> : null}
-            </span>
-            <span className="num" title={`Cash ${formatTokens(m.balance)}`}>
-              {formatTokens(m.worth)}
-            </span>
-          </li>
-        ))}
+        {top.map(row)}
+        {showMe ? (
+          <>
+            <li aria-hidden className="px-2 text-xs text-muted">
+              ⋯
+            </li>
+            {row(me)}
+          </>
+        ) : null}
       </ol>
-      <p className="mt-3 text-xs text-muted">Cash plus open positions at current prices.</p>
-      {meId === creatorId ? (
-        <Link href={`/j/${jollyId}/members`} className="mt-3 inline-block text-sm font-semibold text-pine underline">
-          Invite people
+      <div className="mt-3 flex items-center justify-between text-sm">
+        <Link href={`/j/${jollyId}/standings`} className="font-semibold text-pine underline">
+          Full standings
         </Link>
-      ) : null}
+        {meId === creatorId ? (
+          <Link href={`/j/${jollyId}/members`} className="text-muted underline">
+            Invite people
+          </Link>
+        ) : null}
+      </div>
     </section>
   );
 }

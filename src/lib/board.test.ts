@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { prices } from "@shared/lmsr";
-import { boardReducer, holdings, initBoard, isTradable, marketPrices, marketVolume, netWorth, outcomesOf, type Market } from "./board";
+import { boardReducer, boardStandings, holdings, initBoard, isTradable, marketPrices, marketVolume, outcomesOf, type Market } from "./board";
+
+const worth = (s: ReturnType<typeof seed>, u: string) => boardStandings(s, 100).find((x) => x.userId === u)!.netWorth;
 
 const market = (over: Partial<Market> = {}): Market => ({
   id: "m1",
@@ -48,8 +50,9 @@ describe("board selectors", () => {
 
   it("net worth marks open positions to market", () => {
     const s = seed();
-    expect(netWorth(s, "u2")).toBeCloseTo(94.5 + 10 * prices([10, 0], 25)[0], 10);
-    expect(netWorth(s, "u1")).toBe(100);
+    expect(worth(s, "u2")).toBeCloseTo(94.5 + 10 * prices([10, 0], 25)[0], 10);
+    expect(worth(s, "u1")).toBe(100);
+    expect(boardStandings(s, 100).map((x) => x.userId)).toEqual(["u2", "u1"]);
   });
 
   it("resolved markets pin the winner at 1 and drop out of net worth", () => {
@@ -60,7 +63,7 @@ describe("board selectors", () => {
       row: { market_id: "m1", winning_outcome_id: "yes", writeup_md: "", resolved_by: "u1", resolved_at: "2026-12-03T00:00:00Z" },
     });
     expect(marketPrices(s, "m1")).toEqual([1, 0]);
-    expect(netWorth(s, "u2")).toBe(94.5);
+    expect(worth(s, "u2")).toBe(94.5);
   });
 
   it("isTradable respects status and close time", () => {

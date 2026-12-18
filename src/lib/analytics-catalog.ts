@@ -24,6 +24,8 @@ export interface EventProps {
   market_resolved: { evidence_count: number; has_writeup: boolean };
   market_cancelled: { has_reason: boolean };
   market_maker_granted: { duration: "permanent" | "1d" | "7d" | "30d" };
+  standings_viewed: { period: "24h" | "7d"; members: number };
+  rank_toast_shown: { direction: "up" | "down" };
 }
 
 export type EventName = keyof EventProps;
@@ -49,6 +51,8 @@ export const EVENT_NAMES = [
   "market_resolved",
   "market_cancelled",
   "market_maker_granted",
+  "standings_viewed",
+  "rank_toast_shown",
 ] as const satisfies readonly EventName[];
 
 /** Coarse spend buckets so trade sizes are analyzable without exact amounts. */

@@ -12,10 +12,18 @@ const SAMPLES = [
   { title: "Will Uncle Ray mention crypto?", yes: 91, vol: 260, tag: "Family" },
 ];
 
+// Sample standings for the landing page: names blurred like the sample markets (Jollies are private).
+const STANDINGS = [
+  { name: "Maya Fernandez", initial: "M", worth: 142.8, ret: 42.8, move: 0 },
+  { name: "Theo Okafor", initial: "T", worth: 118.25, ret: 18.3, move: 2 },
+  { name: "Priya Raman", initial: "P", worth: 96.4, ret: -3.6, move: -1 },
+  { name: "Sam Lindqvist", initial: "S", worth: 71.1, ret: -28.9, move: -1 },
+];
+
 const STEPS = [
   { n: "1", title: "Start a Jolly", body: "A private space for your group. You're the first market maker." },
   { n: "2", title: "Share the invite link", body: "Only people with your link can join. Everyone starts with 100 tokens." },
-  { n: "3", title: "Ask, trade, settle", body: "Buying YES pushes the price up. Prices are the group's odds. Resolve with receipts." },
+  { n: "3", title: "Ask, trade, climb", body: "Buying YES pushes the price up. Prices are the group's odds; the standings show who reads them best." },
 ];
 
 export default function Home() {
@@ -48,7 +56,7 @@ export default function Home() {
               </h1>
               <p className="mt-5 max-w-xl text-lg text-muted">
                 JollyMarket gives your group a private market for the questions you argue about. Everyone gets 100 tokens.
-                The price is the group&apos;s best guess — and you can bet against it.
+                The price is the group&apos;s best guess, you can bet against it — and the standings keep score.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <CtaLink cta="hero_create" href="/signup" className={buttonClass("primary", "px-5 py-3 text-base")}>
@@ -107,6 +115,68 @@ export default function Home() {
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-16 sm:px-6 lg:grid-cols-2">
+          <div>
+            <p className="text-sm font-semibold text-pine">Standings</p>
+            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Bragging rights, settled.</h2>
+            <p className="mt-4 max-w-lg text-muted">
+              Every Jolly has a live leaderboard. Net worth moves with every trade, so the friend who &ldquo;totally called it&rdquo; finally
+              has a number — and a rank to defend. See who climbed overnight, how many calls each person got right, and exactly how far
+              you are from first.
+            </p>
+            <ul className="mt-5 space-y-2 text-sm">
+              <li>
+                <span className="text-gold" aria-hidden>
+                  ✦{" "}
+                </span>
+                Your rank, everywhere you trade
+              </li>
+              <li>
+                <span className="text-gold" aria-hidden>
+                  ✦{" "}
+                </span>
+                Daily and weekly movers
+              </li>
+              <li>
+                <span className="text-gold" aria-hidden>
+                  ✦{" "}
+                </span>
+                A record of who called it
+              </li>
+            </ul>
+          </div>
+          <div className="rounded-3xl border border-line bg-surface p-5 shadow-[0_12px_40px_-20px_rgba(28,23,21,0.35)]">
+            <div className="flex items-baseline justify-between">
+              <p className="font-display text-xl font-semibold">Standings</p>
+              <p className="text-xs text-muted">net worth · 24h</p>
+            </div>
+            <ol className="mt-3 divide-y divide-line">
+              {STANDINGS.map((s, i) => (
+                <li key={s.name} className={`flex items-center gap-3 py-3 ${i === 0 ? "-mx-2 rounded-xl bg-gold/10 px-2" : ""}`}>
+                  <span className={`num w-5 text-center text-sm ${i === 0 ? "text-gold" : "text-muted"}`}>{i === 0 ? "✦" : i + 1}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-semibold" aria-hidden>
+                    {s.initial}
+                  </span>
+                  <span className="min-w-0 flex-1 select-none truncate font-medium blur-[4px]" aria-hidden>
+                    {s.name}
+                  </span>
+                  <span className={`num w-6 text-xs font-semibold ${s.move > 0 ? "text-pine" : s.move < 0 ? "text-cranberry" : "text-muted"}`}>
+                    {s.move > 0 ? `▲${s.move}` : s.move < 0 ? `▼${-s.move}` : "–"}
+                  </span>
+                  <span className="num w-16 text-right font-semibold">{s.worth.toFixed(2)}</span>
+                  <span
+                    className={`num w-16 rounded-full px-2 py-0.5 text-center text-xs font-semibold ${s.ret >= 0 ? "bg-pine-soft text-pine" : "bg-cranberry-soft text-cranberry"}`}
+                  >
+                    {s.ret >= 0 ? "+" : "−"}
+                    {Math.abs(s.ret).toFixed(1)}%
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 text-xs text-muted">Sample Jolly. Names hidden — real standings are private to their members.</p>
           </div>
         </section>
 
