@@ -13,7 +13,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | done (#3) |
 | 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | done (#4) |
 | 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | in review |
-| 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | planned |
+| 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | in review |
 | 7 | Analytics: Vercel page views + Supabase `track()` + event catalog | `feat/analytics` | planned |
 
 ## Architecture decisions
@@ -76,6 +76,9 @@ Clients get `SELECT` under RLS and nothing else (except editing their own profil
 
 ### ADR-017 — Hydration-safe clock
 Relative times and close-time checks render from a server-provided `serverNow`, then switch to a shared 30-second client clock (`useNow`, `useSyncExternalStore`) — no hydration mismatches, no per-component timers.
+
+### ADR-018 — Market creation, resolution and evidence UX
+`/j/[id]/new` (market makers only) creates binary markets with an optional opening price (1–99%) or multiple-choice markets (2–10 outcomes) and shows the treasury's worst-case loss (`maxSubsidy`). `/j/[id]/m/[mid]/resolve` (Jolly creator or market author, open markets only) takes a winner, a markdown write-up (react-markdown + GFM; raw HTML never rendered, links `noopener nofollow`) and evidence files. Evidence uploads go to the private `evidence` bucket at `<jolly>/<market>/<uuid>-<name>`; the browser computes SHA-256 and the server stamps `created_at`, then `add_resolution_evidence` records the row. Members view evidence through 10-minute signed URLs. Cancel lives on the same page behind a disclosure with a public reason. Sign-out is `scope: "local"` so it never ends a user's other sessions.
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
