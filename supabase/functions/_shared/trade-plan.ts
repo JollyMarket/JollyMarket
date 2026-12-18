@@ -135,7 +135,7 @@ export function planTrade(market: MarketSnapshot, req: TradeRequest, ctx: TradeC
 
 const JM_CODE_RE = /^JM(\d{3})$/;
 
-/** The market as apply_trade saw it when it refused a stale quote (see migration 700). */
+/** The market as apply_trade saw it when it refused a stale quote (see migration 800). */
 export interface StaleSnapshot {
   version: number;
   outcomes: { id: string; q: number }[];
