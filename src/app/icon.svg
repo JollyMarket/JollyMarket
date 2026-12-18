@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="142 142 740 740" width="512" height="512">
+  <title>JollyMarket</title>
+  <path fill="#D6A030" stroke="#D6A030" stroke-width="1" stroke-linejoin="round" d="M511 172 L520 206 L555 215 L520 224 L511 260 L502 224 L468 215 L502 206 Z"/>
+  <path fill="#A0742F" stroke="#A0742F" stroke-width="1" stroke-linejoin="round" d="M468 766 L555 766 L565 852 L459 852 Z"/>
+  <!-- tier 3 -->
+  <path fill="#1F432B" stroke="#1F432B" stroke-width="1" stroke-linejoin="round" d="M382 614 L273 768 L420 705 Z"/>
+  <path fill="#325B40" stroke="#325B40" stroke-width="1" stroke-linejoin="round" d="M273 768 L420 705 L512 768 Z"/>
+  <path fill="#9B332F" stroke="#9B332F" stroke-width="1" stroke-linejoin="round" d="M382 614 L502 662 L420 705 Z"/>
+  <path fill="#AB3E3A" stroke="#AB3E3A" stroke-width="1" stroke-linejoin="round" d="M420 705 L502 662 L600 702 L512 768 Z"/>
+  <path fill="#587A5A" stroke="#587A5A" stroke-width="1" stroke-linejoin="round" d="M502 662 L640 614 L600 702 Z"/>
+  <path fill="#D69F30" stroke="#D69F30" stroke-width="1" stroke-linejoin="round" d="M640 614 L750 768 L600 702 Z"/>
+  <path fill="#9A322E" stroke="#9A322E" stroke-width="1" stroke-linejoin="round" d="M600 702 L750 768 L512 768 Z"/>
+  <!-- tier 2 -->
+  <path fill="#567D5B" stroke="#567D5B" stroke-width="1" stroke-linejoin="round" d="M427 470 L322 612 L442 537 Z"/>
+  <path fill="#1F432B" stroke="#1F432B" stroke-width="1" stroke-linejoin="round" d="M322 612 L442 537 L502 662 Z"/>
+  <path fill="#325B40" stroke="#325B40" stroke-width="1" stroke-linejoin="round" d="M442 537 L587 563 L502 662 Z"/>
+  <path fill="#1F432B" stroke="#1F432B" stroke-width="1" stroke-linejoin="round" d="M587 563 L700 612 L502 662 Z"/>
+  <path fill="#1E422A" stroke="#1E422A" stroke-width="1" stroke-linejoin="round" d="M427 470 L597 470 L442 537 Z"/>
+  <path fill="#97312D" stroke="#97312D" stroke-width="1" stroke-linejoin="round" d="M442 537 L597 470 L587 563 Z"/>
+  <path fill="#AA3E37" stroke="#AA3E37" stroke-width="1" stroke-linejoin="round" d="M597 470 L700 612 L587 563 Z"/>
+  <!-- tier 1 -->
+  <path fill="#1F4329" stroke="#1F4329" stroke-width="1" stroke-linejoin="round" d="M512 278 L375 470 L455 468 Z"/>
+  <path fill="#325D3F" stroke="#325D3F" stroke-width="1" stroke-linejoin="round" d="M512 278 L455 468 L555 422 Z"/>
+  <path fill="#567959" stroke="#567959" stroke-width="1" stroke-linejoin="round" d="M512 278 L555 422 L650 470 Z"/>
+  <path fill="#1E422A" stroke="#1E422A" stroke-width="1" stroke-linejoin="round" d="M455 468 L555 422 L650 470 L522 496 Z"/>
+</svg>

@@ -10,8 +10,8 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 0 | Repo bootstrap, PRD | `main` | done |
 | 1 | Scaffold: Next.js, tooling, CI, docs skeleton, Vercel | `feat/scaffold` | done (#1) |
 | 2 | LMSR math library (100% coverage) + pricing doc | `feat/lmsr` | done (#2) |
-| 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | in review |
-| 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | planned |
+| 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | done (#3) |
+| 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | in review |
 | 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | planned |
 | 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | planned |
 | 7 | Analytics: Vercel page views + Supabase `track()` + event catalog | `feat/analytics` | planned |
@@ -64,6 +64,9 @@ Clients get `SELECT` under RLS and nothing else (except editing their own profil
 
 ### ADR-013 — DB tests against a stubbed Supabase
 `supabase/tests/bootstrap.sql` stubs `auth.users`, `auth.uid()`, roles, `storage.*` and the realtime publication; migrations then run on a throwaway Postgres (local temp cluster or the CI service container). Faster and Docker-free versus `supabase start`; the stub mirrors only the contracts the migrations use.
+
+### ADR-014 — Session handling: `@supabase/ssr` cookies, `proxy.ts` gate, `getClaims()`
+`src/proxy.ts` (Next 16's renamed middleware) refreshes the session cookie on every request, redirects signed-out users away from `/app` and `/j/*`, and sends signed-in users from `/`, `/login`, `/signup` to `next` or `/app`. Identity on the server comes from `auth.getClaims()` (JWT verified against the project's signing keys). Every `next` parameter passes through `safeNext()` (open-redirect guard, unit-tested). Magic links and password resets use the PKCE `{{ .ConfirmationURL }}` → `/auth/callback?code=…` flow.
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
