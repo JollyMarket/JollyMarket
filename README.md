@@ -20,7 +20,7 @@ Next.js 16 on Vercel · Supabase (Postgres, Auth, Realtime, Edge Functions, Stor
 
 ```bash
 npm install
-cp .env .env.local   # needs NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+cp .env.example .env.local   # fill in the Supabase URL and publishable key
 npm run dev
 ```
 
