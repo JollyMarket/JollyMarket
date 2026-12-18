@@ -25,6 +25,13 @@ begin
   if v_name not like '[E2E] %' then
     raise exception 'refusing to purge non-synthetic jolly %', p_jolly using errcode = 'JM403';
   end if;
+  if not exists (
+    select 1 from auth.users u
+    where u.id = (select j.creator_id from public.jollies j where j.id = p_jolly)
+      and u.email ~ '^e2e\+[a-z0-9-]+@jollymarket\.fyi$'
+  ) then
+    raise exception 'refusing to purge jolly %: creator is not a synthetic user', p_jolly using errcode = 'JM403';
+  end if;
   perform set_config('jm.purging_synthetic', 'on', true);
   delete from public.ledger_entries where jolly_id = p_jolly;
   get diagnostics v_ledger = row_count;

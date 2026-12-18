@@ -44,6 +44,13 @@ describe("synthetic purge", () => {
     expect((await asService<{ r: { deleted: boolean } }>("select public.purge_synthetic_jolly($1) as r", [jolly])).rows[0].r.deleted).toBe(false);
   });
 
+  it("refuses a spoofed [E2E] jolly whose creator is not a synthetic user", async () => {
+    const spoof = await newUser({}, "real-person@example.test");
+    const jolly = await rpc<string>(spoof, "create_jolly", { p_name: "[E2E] impostor" });
+    await expectCode(asService("select public.purge_synthetic_jolly($1)", [jolly]), "JM403");
+    expect((await asAdmin<{ n: number }>("select count(*)::int as n from public.jollies where id = $1", [jolly])).rows[0].n).toBe(1);
+  });
+
   it("refuses real Jollies and real users, and is service-role only", async () => {
     const real = await seedJolly(0);
     await expectCode(asService("select public.purge_synthetic_jolly($1)", [real.jolly]), "JM403");
