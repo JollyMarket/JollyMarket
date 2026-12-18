@@ -1,0 +1,185 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { formatChance, formatRelative, formatShares, formatTokens } from "@/lib/format";
+import { holdings, marketPrices, marketVolume, outcomesOf, tradesOf, type BoardState, type Market } from "@/lib/board";
+import { PriceChart } from "./price-chart";
+import { TradePanel } from "./trade-panel";
+
+interface Props {
+  state: BoardState;
+  market: Market;
+  initialOutcomeId: string | null;
+  me: { userId: string; balance: number };
+  now: Date;
+  canResolve: boolean;
+  jollyId: string;
+  onClose: () => void;
+  onTraded: (marketId: string) => void;
+}
+
+/** Market detail: centered dialog on desktop, full-screen sheet on mobile. URL-driven (?m=<id>). */
+export function MarketModal({ state, market, initialOutcomeId, me, now, onClose, onTraded }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const outs = outcomesOf(state, market.id);
+  const ps = marketPrices(state, market.id);
+  const held = holdings(state, market.id, me.userId);
+  const trades = tradesOf(state, market.id);
+  const resolution = state.resolutions[market.id];
+  const winner = resolution ? outs.find((o) => o.id === resolution.winning_outcome_id) : undefined;
+  const name = (id: string) => {
+    const m = state.members[id];
+    return m ? m.displayName || m.username : "someone";
+  };
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const myPositions = outs
+    .map((o, i) => ({ o, shares: held[i], avg: state.positions[`${me.userId}:${o.id}`]?.avg_cost ?? 0, p: ps[i] }))
+    .filter((r) => r.shares > 0.005);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 sm:items-start sm:p-6 sm:pt-[6vh]" onMouseDown={onClose}>
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="market-title"
+        tabIndex={-1}
+        onMouseDown={(e) => e.stopPropagation()}
+        className="flex w-full flex-col overflow-y-auto bg-bg outline-none sm:max-h-[88vh] sm:max-w-5xl sm:rounded-3xl sm:border sm:border-line sm:shadow-2xl"
+      >
+        <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-line bg-bg/95 px-5 py-4 backdrop-blur sm:px-6">
+          <div className="min-w-0 flex-1">
+            <h2 id="market-title" className="font-display text-xl font-semibold leading-snug sm:text-2xl">
+              {market.title}
+            </h2>
+            <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
+              <span className="num">{formatTokens(marketVolume(state, market.id))} vol</span>
+              <span>by {name(market.creator_id)}</span>
+              <span>opened {formatRelative(market.created_at, now)}</span>
+              {market.close_time && market.status === "open" ? <span>closes {formatRelative(market.close_time, now)}</span> : null}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-xl leading-none text-muted hover:bg-surface-2">
+            ×
+          </button>
+        </header>
+
+        <div className="grid gap-6 px-5 py-5 sm:px-6 lg:grid-cols-[1fr_20rem]">
+          <div className="min-w-0 space-y-6">
+            {resolution && winner ? (
+              <section className="rounded-2xl border border-pine/30 bg-pine-soft p-4">
+                <p className="font-semibold text-pine">
+                  ✓ Resolved {winner.label} · {formatRelative(resolution.resolved_at, now)} by {name(resolution.resolved_by)}
+                </p>
+                {resolution.writeup_md ? <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{resolution.writeup_md}</p> : null}
+              </section>
+            ) : null}
+            {market.status === "cancelled" ? (
+              <section className="rounded-2xl border border-line bg-surface-2 p-4 text-sm">
+                <p className="font-semibold">Cancelled — everyone&apos;s net cost was refunded.</p>
+                {market.cancel_reason ? <p className="mt-1 text-muted">{market.cancel_reason}</p> : null}
+              </section>
+            ) : null}
+
+            <section>
+              <div className="flex items-baseline gap-3">
+                <span className="num font-display text-4xl font-semibold">{formatChance(ps[0])}</span>
+                <span className="text-sm text-muted">{outs.length === 2 ? `chance of ${outs[0]?.label}` : `${outs[0]?.label} leads`}</span>
+              </div>
+              <div className="mt-3">
+                <PriceChart outcomes={outs} b={market.b} trades={trades} start={market.created_at} now={now} />
+              </div>
+            </section>
+
+            {outs.length > 2 ? (
+              <section>
+                <h3 className="text-sm font-semibold">Outcomes</h3>
+                <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
+                  {outs.map((o, i) => (
+                    <li key={o.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                      <span className="flex-1">{o.label}</span>
+                      <span className="num font-semibold">{formatChance(ps[i])}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {market.description ? (
+              <section>
+                <h3 className="text-sm font-semibold">Rules</h3>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{market.description}</p>
+              </section>
+            ) : null}
+
+            <section>
+              <h3 className="text-sm font-semibold">Activity</h3>
+              {trades.length ? (
+                <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
+                  {trades.slice(0, 30).map((t) => {
+                    const o = state.outcomes[t.outcome_id];
+                    return (
+                      <li key={t.id} className="flex items-center gap-2 px-4 py-2 text-sm">
+                        <span className="min-w-0 flex-1 truncate">
+                          <span className="font-medium">{name(t.user_id)}</span>{" "}
+                          <span className="text-muted">{t.side === "buy" ? "bought" : "sold"}</span>{" "}
+                          <span className="num">{formatShares(t.qty)}</span>{" "}
+                          <span className={o?.position === 1 && outs.length === 2 ? "text-cranberry" : "text-pine"}>{o?.label}</span>
+                        </span>
+                        <span className="num text-muted">{formatTokens(Math.abs(t.cost))}</span>
+                        <span className="w-20 text-right text-xs text-muted">{formatRelative(t.created_at, now)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-muted">No trades yet — you could set the first price.</p>
+              )}
+            </section>
+          </div>
+
+          <div className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            <TradePanel
+              market={market}
+              outcomes={outs}
+              prices={ps}
+              held={held}
+              balance={me.balance}
+              initialOutcomeId={initialOutcomeId}
+              now={now}
+              onTraded={onTraded}
+            />
+            {myPositions.length ? (
+              <section className="rounded-2xl border border-line bg-surface p-4 text-sm">
+                <h3 className="font-semibold">Your position</h3>
+                <ul className="mt-2 space-y-1.5">
+                  {myPositions.map((r) => (
+                    <li key={r.o.id} className="flex justify-between gap-2">
+                      <span>
+                        <span className="num">{formatShares(r.shares)}</span> {r.o.label}
+                        <span className="text-muted"> @ {r.avg.toFixed(2)}</span>
+                      </span>
+                      <span className="num text-muted">worth {formatTokens(r.shares * r.p)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

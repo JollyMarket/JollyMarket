@@ -35,23 +35,35 @@ sequenceDiagram
   participant DB as Postgres
   UI->>UI: quoteBuy/quoteSell (lmsr.ts) for preview
   U->>UI: Confirm
-  UI->>F: POST {market, outcome, side, amount|shares} + user JWT
-  F->>F: auth.getUser(JWT)
+  UI->>F: functions.invoke("trade", {marketId, outcomeId, side, amount|shares}) + user JWT
+  F->>F: auth.getUser(JWT) (401), parseTradeRequest (400)
   loop up to 3 attempts
-    F->>DB: read market (b, version, status) + outcomes q
-    F->>F: quote with lmsr.ts
+    F->>DB: read market (status, close_time, b, version, jolly_id) (404)
+    F->>DB: membership → account balance (non-member → 404), outcomes q by position, held shares (sell)
+    F->>F: planTrade (trade-plan.ts → lmsr.ts): open (409), outcome (404), balance (402), holdings (409)
     F->>DB: rpc apply_trade(..., expected_version) as service_role
     DB->>DB: lock market row, check version/open/membership/balance/holdings
     DB->>DB: _transfer (2 ledger rows), q += Δ, position upsert, trade insert, version+1
     alt version moved (JM409 stale_quote)
-      DB-->>F: retry
+      DB-->>F: re-read and re-plan
     else ok
       DB-->>F: trade row
     end
   end
-  F-->>UI: trade + new prices
+  F-->>UI: 200 {trade, pricesAfter, tokens, shares} or {error, code}
   DB-)UI: Realtime: outcomes, trades, positions, accounts
 ```
+
+`supabase/functions/trade` runs with `verify_jwt = false` and verifies the bearer token itself, so CORS preflights pass and every failure is JSON. Request body (JSON):
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| `marketId`, `outcomeId` | uuid | outcome must belong to the market |
+| `side` | `"buy"` \| `"sell"` | |
+| `amount` (buy) | number | tokens to spend: whole cents, 0.01 ≤ amount ≤ balance |
+| `shares` (sell) | number | 0 < shares ≤ held; up to 1e-9 above the holding sells exactly the holding |
+
+Success `200`: `{ trade: trades row, pricesAfter: number[] (outcome position order), tokens: number (paid on buy, received on sell), shares: number }`. Failure: `{ error: string, code: "JMxxx" }` with HTTP status = the code's number: `400` bad input or sell proceeds that floor to 0 · `401` missing/invalid JWT · `402` insufficient balance · `404` market/outcome not found, or caller not a member (hides existence) · `405` not POST · `409` market not open, past close time, not enough shares, or still stale after 3 attempts · `500` anything else (details only in function logs). With `supabase-js`, a non-2xx arrives as `FunctionsHttpError`; read the body via `await error.context.json()`.
 
 ## Resolution
 
