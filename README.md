@@ -14,7 +14,14 @@ Live at **https://jollymarket.fyi**.
 
 ## Stack
 
-Next.js 16 on Vercel · Supabase (Postgres, Auth, Realtime, Edge Functions, Storage) · Tailwind CSS 4 · Vitest.
+Next.js 16 on Vercel · Supabase (Postgres + PL/pgSQL, Auth, Realtime, Edge Functions, Storage) · Tailwind CSS 4 · Vitest · Vercel Web Analytics.
+
+## Deploy
+
+- **Web**: Vercel builds every push; `main` deploys to production, branches get preview URLs.
+- **Database**: `supabase db push` applies `supabase/migrations/` to the project when a PR merges.
+- **Edge Functions**: `supabase functions deploy trade --use-api`.
+- **Auth settings**: `supabase config push` (templates stay disabled until SMTP is configured — see PLAN.md open items).
 
 ## Develop
 
@@ -28,10 +35,12 @@ npm run dev
 |---|---|
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
-| `npm run test:coverage` | Unit tests; pricing math must stay at 100% coverage |
+| `npm run test:coverage` | Unit tests; `lmsr.ts` and `trade-plan.ts` must stay at 100% coverage |
+| `npm run test:db` | Migrations, RLS and RPCs on a throwaway Postgres (`mise exec postgres@17 -- npm run test:db` locally; CI uses a service container) |
+| `npm run check:functions` | `deno check` the Edge Functions |
 
 All environments point at the production Supabase project — read [AGENTS.md](AGENTS.md) before touching data.
 
 ## Docs
 
-[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Brand](docs/brand.md) · [Analytics](docs/analytics.md) · [Testing](docs/testing.md)
+[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Flows](docs/flows.md) · [Data model](docs/data-model.md) · [Pricing](docs/pricing.md) · [Brand](docs/brand.md) · [Analytics](docs/analytics.md) · [Testing](docs/testing.md) · [Verification screenshots](verifications/)
