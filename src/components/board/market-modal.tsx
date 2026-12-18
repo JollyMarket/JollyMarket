@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EvidenceList, type Evidence } from "@/components/evidence-list";
 import { Markdown } from "@/components/markdown";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { formatChance, formatRelative, formatShares, formatTokens } from "@/lib/format";
 import { holdings, marketPrices, marketVolume, outcomesOf, tradesOf, type BoardState, type Market } from "@/lib/board";
@@ -37,6 +38,14 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
   };
 
   const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current) return;
+    viewed.current = true;
+    track("market_viewed", { market_type: outs.length > 2 ? "multi" : "binary", status: market.status });
+    // One event per opened market (the modal is keyed by market id).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (market.status !== "resolved") return;
     let cancelled = false;

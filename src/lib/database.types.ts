@@ -57,6 +57,37 @@ export type Database = {
           },
         ]
       }
+      analytics_events: {
+        Row: {
+          anon_id: string | null
+          created_at: string
+          id: number
+          name: string
+          path: string | null
+          props: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anon_id?: string | null
+          created_at?: string
+          id?: never
+          name: string
+          path?: string | null
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          anon_id?: string | null
+          created_at?: string
+          id?: never
+          name?: string
+          path?: string | null
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       invites: {
         Row: {
           code: string
@@ -813,6 +844,7 @@ export type Database = {
         }
         Returns: string
       }
+      evidence_path_orphaned: { Args: { p_name: string }; Returns: boolean }
       evidence_path_readable: { Args: { p_name: string }; Returns: boolean }
       evidence_path_writable: { Args: { p_name: string }; Returns: boolean }
       grant_market_maker: {
@@ -849,6 +881,15 @@ export type Database = {
         Returns: undefined
       }
       shares_jolly_with: { Args: { p_user: string }; Returns: boolean }
+      track_event: {
+        Args: {
+          p_anon_id?: string
+          p_name: string
+          p_path?: string
+          p_props?: Json
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       account_kind: "user" | "treasury" | "market"

@@ -8,6 +8,8 @@ import { Alert } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { formatChance, formatPrice, formatShares, formatTokens } from "@/lib/format";
 import { isTradable, type Market, type Outcome } from "@/lib/board";
+import { track } from "@/lib/analytics";
+import { tokensBucket } from "@/lib/analytics-catalog";
 import { createClient } from "@/lib/supabase/client";
 
 interface Props {
@@ -67,9 +69,11 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
     if (error) {
       let detail: { error?: string; code?: string } = {};
       if (error instanceof FunctionsHttpError) detail = await error.context.json().catch(() => ({}));
+      track("trade_failed", { side, code: detail.code ?? "network" });
       setError(friendlyError({ code: detail.code, message: detail.error ?? error.message }));
       return;
     }
+    track("trade_completed", { side, market_type: binary ? "binary" : "multi", tokens_bucket: tokensBucket(data.tokens) });
     const label = outcomes[idx].label;
     setDone(
       side === "buy"

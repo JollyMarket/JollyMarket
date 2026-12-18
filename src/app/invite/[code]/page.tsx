@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TrackOnMount } from "@/components/track";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { buttonClass, Card } from "@/components/ui";
@@ -22,6 +23,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[code]">
   if (!preview) {
     return (
       <Shell>
+        <TrackOnMount name="invite_viewed" props={{ state: "not_found", signed_in: signedIn }} />
         <DeadEnd title="We couldn't find that invite" home={home}>
           Double-check the link you were sent — or ask whoever shared it for a fresh one.
         </DeadEnd>
@@ -35,6 +37,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[code]">
     const { data: jollyId } = await supabase.rpc("accept_invite", { p_code: code });
     return (
       <Shell>
+        <TrackOnMount name="invite_viewed" props={{ state: "member", signed_in: signedIn }} />
         <Card className="p-6 text-center">
           <p className="text-sm text-muted">You&apos;re already in</p>
           <h1 className="mt-1 break-words font-display text-2xl font-semibold">{preview.jolly_name}</h1>
@@ -49,6 +52,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[code]">
   if (!preview.is_valid) {
     return (
       <Shell>
+        <TrackOnMount name="invite_viewed" props={{ state: "invalid", signed_in: signedIn }} />
         <DeadEnd title="This invite has run its course" home={home}>
           The link may have expired, been switched off, or hit its limit — or the Jolly is full. Ask the person who invited you
           for a new one.
@@ -60,6 +64,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[code]">
   const members = preview.member_count;
   return (
     <Shell>
+      <TrackOnMount name="invite_viewed" props={{ state: "valid", signed_in: signedIn }} />
       <Card className="p-6 text-center">
         <p className="text-sm text-muted">
           <span className="font-medium text-ink">{preview.inviter}</span> invited you to

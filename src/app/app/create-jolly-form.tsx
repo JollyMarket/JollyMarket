@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 const NAME_MAX = 60;
@@ -34,6 +35,7 @@ export function CreateJollyForm() {
       setBusy(false);
       return;
     }
+    track("jolly_created");
     router.push(`/j/${id}`);
   }
 

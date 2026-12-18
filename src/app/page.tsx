@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CtaLink } from "@/components/track";
 import { Logo } from "@/components/logo";
 import { buttonClass } from "@/components/ui";
 
@@ -24,12 +24,12 @@ export default function Home() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Logo />
         <nav className="flex items-center gap-2">
-          <Link href="/login" className={buttonClass("ghost")}>
+          <CtaLink cta="nav_signin" href="/login" className={buttonClass("ghost")}>
             Sign in
-          </Link>
-          <Link href="/signup" className={buttonClass("primary")}>
+          </CtaLink>
+          <CtaLink cta="nav_signup" href="/signup" className={buttonClass("primary")}>
             Create a Jolly
-          </Link>
+          </CtaLink>
         </nav>
       </header>
 
@@ -51,12 +51,12 @@ export default function Home() {
                 The price is the group&apos;s best guess — and you can bet against it.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className={buttonClass("primary", "px-5 py-3 text-base")}>
+                <CtaLink cta="hero_create" href="/signup" className={buttonClass("primary", "px-5 py-3 text-base")}>
                   Create your Jolly
-                </Link>
-                <Link href="/login" className={buttonClass("secondary", "px-5 py-3 text-base")}>
+                </CtaLink>
+                <CtaLink cta="hero_invite" href="/login" className={buttonClass("secondary", "px-5 py-3 text-base")}>
                   I have an invite
-                </Link>
+                </CtaLink>
               </div>
               <p className="mt-4 text-xs text-muted">Free. Fictional tokens only — no real money, ever.</p>
             </div>

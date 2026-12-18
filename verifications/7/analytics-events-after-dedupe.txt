@@ -1,0 +1,7 @@
+ id |     name      |                               props                               | signed_in |                  path                   
+----+---------------+-------------------------------------------------------------------+-----------+-----------------------------------------
+ 11 | invite_viewed | {"_env": "development", "state": "not_found", "signed_in": true}  | t         | /invite/doesnotexist
+ 12 | market_viewed | {"_env": "development", "status": "open", "market_type": "multi"} | t         | /j/009cde1d-427d-4c00-af5d-1034f860eb61
+ 13 | invite_viewed | {"_env": "development", "state": "member", "signed_in": true}     | t         | /invite/rjkg2h9z76
+(3 rows)
+

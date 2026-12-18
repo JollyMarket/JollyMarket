@@ -34,4 +34,4 @@ All environments point at the production Supabase project — read [AGENTS.md](A
 
 ## Docs
 
-[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Brand](docs/brand.md) · [Testing](docs/testing.md)
+[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Brand](docs/brand.md) · [Analytics](docs/analytics.md) · [Testing](docs/testing.md)

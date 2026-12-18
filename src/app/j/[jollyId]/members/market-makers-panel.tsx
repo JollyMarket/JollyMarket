@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert, Button, Card } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { LocalDate } from "./local-date";
 
@@ -70,6 +71,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
       setError(friendlyError(error));
       return;
     }
+    if (action === "grant") track("market_maker_granted", { duration });
     startTransition(() => router.refresh());
   }
 

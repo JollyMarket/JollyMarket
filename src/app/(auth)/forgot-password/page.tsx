@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Card, Field } from "@/components/ui";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ForgotPasswordPage() {
@@ -18,7 +19,10 @@ export default function ForgotPasswordPage() {
     });
     setBusy(false);
     if (error) setError(error.message);
-    else setSent(true);
+    else {
+      track("password_reset_requested");
+      setSent(true);
+    }
   }
 
   return (
