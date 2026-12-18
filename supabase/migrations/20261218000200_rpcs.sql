@@ -465,6 +465,14 @@ begin
     update public.positions set shares = 0, updated_at = now()
     where user_id = v_pos.user_id and outcome_id = p_winning_outcome;
   end loop;
+  -- Losing positions are zeroed too: every position is worthless once resolved, and a stale
+  -- "Your position" block in the UI would be a lie.
+  update public.positions set shares = 0, updated_at = now()
+  where market_id = p_market and shares > 0;
+  -- Losing positions also go to zero: every position is worthless once resolved (they are already
+  -- unmarkable in the UI; zeroing them keeps the "Your position" block honest).
+  update public.positions set shares = 0, updated_at = now()
+  where market_id = p_market and shares > 0;
 
   perform public._sweep_market(p_market);
   insert into public.resolutions (market_id, jolly_id, winning_outcome_id, resolved_by, writeup_md)
