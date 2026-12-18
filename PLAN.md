@@ -70,5 +70,5 @@ Clients get `SELECT` under RLS and nothing else (except editing their own profil
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
-- `RESEND_API_KEY` + DNS records for `jollymarket.fyi` (Porkbun) — owner.
+- `RESEND_API_KEY` + DNS records for `jollymarket.fyi` (Porkbun) — owner. Until then: Supabase's default mailer only delivers to the project team's addresses and rejects custom templates, so magic links / password resets don't reach real users and the branded templates in `supabase/templates/` stay commented out in `config.toml`. Email + password sign-up works without email.
 - Apex/`www` DNS at Porkbun pointing at Vercel — owner.

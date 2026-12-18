@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 // session-bound (Supabase cookie auth + realtime), so a static shell buys
 // little. See PLAN.md ADR-004.
 const nextConfig: NextConfig = {
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {
