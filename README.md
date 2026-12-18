@@ -6,7 +6,7 @@ Live at **https://jollymarket.fyi**.
 
 ## How it works
 
-- Anyone can sign up and create a Jolly; others join only with an invite link.
+- Anyone can sign up (email + password, or a magic link) and create a Jolly; others join only with an invite link.
 - Every member of a Jolly starts with 100 tokens for that Jolly. No top-ups — spend wisely.
 - Market makers (the Jolly creator, plus anyone they appoint) create markets.
 - Buying YES moves the YES price up; prices are probabilities.
@@ -34,4 +34,4 @@ All environments point at the production Supabase project — read [AGENTS.md](A
 
 ## Docs
 
-[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Testing](docs/testing.md)
+[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Brand](docs/brand.md) · [Testing](docs/testing.md)

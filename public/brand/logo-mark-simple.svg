@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="223 152 580 720" width="512" height="512" preserveAspectRatio="xMidYMid meet">
+  <title>JollyMarket</title>
+  <path fill="#D6A030" d="M511 152 L524 200 L572 213 L524 226 L511 274 L498 226 L450 213 L498 200 Z"/>
+  <path fill="#A0742F" d="M462 760 L562 760 L572 862 L452 862 Z"/>
+  <path fill="#244B32" d="M512 300 L360 480 L664 480 Z"/>
+  <path fill="#2E5E3E" d="M512 410 L300 620 L724 620 Z"/>
+  <path fill="#A63A35" d="M600 470 L724 620 L560 580 Z"/>
+  <path fill="#244B32" d="M512 550 L243 780 L781 780 Z"/>
+  <path fill="#D4A02A" d="M650 650 L781 780 L600 730 Z"/>
+  <path fill="#A63A35" d="M380 660 L600 730 L512 780 L340 780 Z"/>
+</svg>
