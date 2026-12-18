@@ -43,12 +43,12 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   return (
     <Card className="p-6">
       <h1 className="font-display text-2xl font-semibold">Welcome back</h1>
-      <div className="mt-4 grid grid-cols-2 rounded-xl bg-surface-2 p-1 text-sm" role="tablist">
+      <div className="mt-4 grid grid-cols-2 rounded-xl bg-surface-2 p-1 text-sm" role="group" aria-label="Sign-in method">
         {(["password", "link"] as const).map((m) => (
           <button
             key={m}
-            role="tab"
-            aria-selected={mode === m}
+            type="button"
+            aria-pressed={mode === m}
             onClick={() => {
               setMode(m);
               setSent(false);

@@ -12,13 +12,23 @@ A premium product with a cozy December palette: cream filling and cookie dark, w
 | muted      | `#6F6862`               | `#A39A90`       |
 | border     | `#E6DED1`               | `#2E2724`       |
 
-Accents (both themes):
+Secondary surfaces and the contrasting "band" (the Oreo layer that inverts between themes):
 
-| Accent    | Hex       | Use                     |
-|-----------|-----------|-------------------------|
-| pine      | `#2E5E3E` | YES, primary buttons    |
-| cranberry | `#A63A35` | NO, destructive         |
-| gold      | `#D4A02A` | star, highlights, focus |
+| Token      | Light     | Dark      |
+|------------|-----------|-----------|
+| surface-2  | `#F1ECE1` | `#29221F` |
+| band       | `#1C1715` | `#EFE8DA` |
+| on-band    | `#F3EEE4` | `#1C1715` |
+
+Accents (dark mode lifts them for contrast on the cookie background):
+
+| Accent    | Light     | Dark      | Text on it (light / dark) | Use                     |
+|-----------|-----------|-----------|---------------------------|-------------------------|
+| pine      | `#2E5E3E` | `#5FA673` | `#FFFFFF` / `#15110F`     | YES, primary buttons    |
+| cranberry | `#A63A35` | `#D56A63` | `#FFFFFF` / `#15110F`     | NO, destructive         |
+| gold      | `#D4A02A` | `#E0B24A` | `#1C1715`                 | star, highlights, focus |
+
+Soft tints (`pine-soft`, `cranberry-soft`) back YES/NO chips: light `#E3EDE4` / `#F5E3E1`, dark `#1F2E23` / `#36201E`.
 
 ## Typography
 
@@ -42,7 +52,7 @@ Accents (both themes):
 | `public/brand/logo-mark.png` | 512×512, transparent | Rendered from `logo-mark.svg` |
 | `public/brand/lockup.svg` / `lockup-dark.svg` | viewBox 2378×740 | Mark plus wordmark. The wordmark is converted to paths, in ink `#1C1715` / `#F3EEE4`. |
 | `public/brand/email-logo.png` | 412×128, transparent | Rendered from `lockup.svg` at 2x and shown at 32px tall in email |
-| `src/app/icon.svg` | — | Copy of `logo-mark.svg` |
+| `src/app/icon.svg` | — | Copy of `logo-mark-simple.svg` (browsers prefer the SVG favicon, so it must be the small-size mark) |
 | `src/app/apple-icon.png` | 180×180, opaque | Mark at 130px on `#F7F3EA` (about 14% padding) |
 | `src/app/favicon.ico` | 16/32/48 | Rendered from `logo-mark-simple.svg` on a transparent background |
 | `src/app/opengraph-image.png` / `twitter-image.png` | 1200×630 | Cream background, lockup, Fraunces 400 tagline in muted, faint gold sparkles |

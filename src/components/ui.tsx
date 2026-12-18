@@ -6,8 +6,8 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-ink text-bg hover:opacity-90",
   secondary: "bg-surface text-ink border border-line hover:bg-surface-2",
   ghost: "text-ink hover:bg-surface-2",
-  yes: "bg-pine text-white hover:opacity-90",
-  no: "bg-cranberry text-white hover:opacity-90",
+  yes: "bg-pine text-on-pine hover:opacity-90",
+  no: "bg-cranberry text-on-cranberry hover:opacity-90",
 };
 
 export function buttonClass(variant: Variant = "primary", extra = "") {

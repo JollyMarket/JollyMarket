@@ -62,7 +62,7 @@ export default function Home() {
             </div>
 
             <div className="relative">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Sample markets (private)">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {SAMPLES.map((s, i) => (
                   <div
                     key={s.title}

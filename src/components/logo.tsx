@@ -7,7 +7,7 @@ export function Logo({ href = "/", size = "md" }: { href?: string; size?: "sm" |
   return (
     <Link href={href} className="inline-flex items-center gap-2" aria-label="JollyMarket home">
       {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, no optimization needed */}
-      <img src="/brand/logo-mark.svg" alt="" width={mark} height={mark} />
+      <img src={size === "lg" ? "/brand/logo-mark.svg" : "/brand/logo-mark-simple.svg"} alt="" width={mark} height={mark} />
       <span
         className={`font-display ${text} font-semibold tracking-tight text-ink`}
         style={{ fontVariationSettings: '"SOFT" 50, "opsz" 72' }}
