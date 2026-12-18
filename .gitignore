@@ -12,3 +12,5 @@ supabase/.branches/
 next-env.d.ts
 test-results/
 playwright-report/
+.env*
+!.env.example
