@@ -34,14 +34,15 @@ export interface BoardProps {
   /** Render-time clock from the server so relative times hydrate identically; ticks client-side after mount. */
   serverNow: string;
   startingBalance: number;
-  movement24h: Record<string, number>;
+  /** Each member's rank 24 hours ago (server replay); movement is computed against live ranks. */
+  prevRanks24h: Record<string, number>;
   initial: Parameters<typeof initBoard>[0];
 }
 
 type Filter = "open" | "resolved" | "all";
 type Sort = "newest" | "volume" | "closing";
 
-export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, serverNow, startingBalance, movement24h, initial }: BoardProps) {
+export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, serverNow, startingBalance, prevRanks24h, initial }: BoardProps) {
   const [state, dispatch] = useReducer(boardReducer, initial, initBoard);
   const searchParams = useSearchParams();
   const openMarketId = searchParams.get("m");
@@ -54,22 +55,16 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
   const standings = useMemo(() => boardStandings(state, startingBalance), [state, startingBalance]);
   const myRank = standings.find((s) => s.userId === me.userId)?.rank;
 
-  // Rank toast: remember the rank when the user places a trade, announce it if their own trade moved them.
-  const rankAtTrade = useRef<number | null>(null);
-  const [rankToast, setRankToast] = useState<{ text: string; up: boolean } | null>(null);
+  // Rank toast: only for a rank change caused by the user's own successful trade. Armed at submit,
+  // judged once the trade's Realtime burst has settled, and skipped if anyone else traded meanwhile.
+  const latest = useRef({ rank: myRank, of: standings.length });
   useEffect(() => {
-    const before = rankAtTrade.current;
-    if (before === null || myRank === undefined || myRank === before) return;
-    rankAtTrade.current = null;
-    const up = myRank < before;
-    track("rank_toast_shown", { direction: up ? "up" : "down" });
-    const show = setTimeout(() => setRankToast({ up, text: `${up ? "You climbed to" : "You slipped to"} #${myRank} of ${standings.length}` }), 0);
-    const hide = setTimeout(() => setRankToast(null), 5000);
-    return () => {
-      clearTimeout(show);
-      clearTimeout(hide);
-    };
-  }, [myRank, standings.length]);
+    latest.current = { rank: myRank, of: standings.length };
+  });
+  const tradeWatch = useRef<{ before: number; foreign: boolean } | null>(null);
+  const [rankToast, setRankToast] = useState<{ text: string; up: boolean } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const reloadMembers = useCallback(async () => {
     const { data } = await createClient()
@@ -102,7 +97,10 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
     const handlers = [
       on<Market>("markets", "*", (row) => ({ table: "markets", row })),
       on<Outcome>("outcomes", "*", (row) => ({ table: "outcomes", row })),
-      on<Trade>("trades", "INSERT", (row) => ({ table: "trades", row })),
+      on<Trade>("trades", "INSERT", (row) => {
+        if (tradeWatch.current && row.user_id !== me.userId) tradeWatch.current.foreign = true;
+        return { table: "trades", row };
+      }),
       on<Position>("positions", "*", (row) => ({ table: "positions", row })),
       on<{ id: string; balance: number }>("accounts", "UPDATE", (row) => ({ table: "accounts", row })),
       on<Resolution>("resolutions", "INSERT", (row) => ({ table: "resolutions", row })),
@@ -125,7 +123,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [jollyId, reloadMembers]);
+  }, [jollyId, me.userId, reloadMembers]);
 
   /** Belt and braces after our own trade: refetch the market's rows in case Realtime lags. */
   const refreshMarket = useCallback(
@@ -243,7 +241,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
       </section>
 
       <aside className="lg:pt-14">
-        <Leaderboard standings={standings} movement={movement24h} meId={me.userId} creatorId={creatorId} jollyId={jollyId} />
+        <Leaderboard standings={standings} prevRanks={prevRanks24h} meId={me.userId} creatorId={creatorId} jollyId={jollyId} />
       </aside>
 
       {openMarket ? (
@@ -258,9 +256,27 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
           jollyId={jollyId}
           onClose={closeModal}
           onTradeStart={() => {
-            rankAtTrade.current = myRank ?? null;
+            tradeWatch.current = myRank === undefined ? null : { before: myRank, foreign: false };
           }}
-          onTraded={refreshMarket}
+          onTradeFailed={() => {
+            tradeWatch.current = null;
+          }}
+          onTraded={async (marketId) => {
+            const watch = tradeWatch.current;
+            await refreshMarket(marketId);
+            if (!watch) return;
+            clearTimeout(toastTimer.current);
+            toastTimer.current = setTimeout(() => {
+              if (tradeWatch.current !== watch) return;
+              tradeWatch.current = null;
+              const { rank, of } = latest.current;
+              if (watch.foreign || rank === undefined || rank === watch.before) return;
+              const up = rank < watch.before;
+              track("rank_toast_shown", { direction: up ? "up" : "down" });
+              setRankToast({ up, text: `${up ? "You climbed to" : "You slipped to"} #${rank} of ${of}` });
+              toastTimer.current = setTimeout(() => setRankToast(null), 5000);
+            }, 1200);
+          }}
         />
       ) : null}
 

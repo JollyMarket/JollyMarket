@@ -7,14 +7,14 @@ import type { Standing } from "@/lib/standings";
 
 export function Leaderboard({
   standings,
-  movement,
+  prevRanks,
   meId,
   creatorId,
   jollyId,
 }: {
   standings: Standing[];
-  /** Rank change over the last 24 hours (server-computed). */
-  movement: Record<string, number>;
+  /** Rank 24 hours ago per member; movement = that rank − live rank. */
+  prevRanks: Record<string, number>;
   meId: string;
   creatorId: string;
   jollyId: string;
@@ -30,7 +30,7 @@ export function Leaderboard({
         {s.userId === creatorId ? <span className="ml-1 text-xs font-normal text-muted">creator</span> : null}
       </span>
       <span className="w-6 text-right">
-        <Movement delta={movement[s.userId]} />
+        <Movement delta={prevRanks[s.userId] === undefined ? undefined : prevRanks[s.userId] - s.rank} />
       </span>
       <span className="num w-16 text-right" title={`Cash ${formatTokens(s.cash)} · in play ${formatTokens(s.positionsValue)}`}>
         {formatTokens(s.netWorth)}
