@@ -1,4 +1,8 @@
 -- Human-facing display names are non-unique; usernames remain unique internal identifiers.
+-- The migration runs in one transaction: block concurrent legacy-trigger inserts from the backfill
+-- through SET NOT NULL and the trigger replacement. The lock is released at commit.
+lock table public.profiles in access exclusive mode;
+
 -- Backfill existing profiles deterministically before tightening the constraint.
 update public.profiles
 set display_name = left(
