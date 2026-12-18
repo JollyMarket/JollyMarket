@@ -13,7 +13,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | done (#3) |
 | 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | done (#4) |
 | 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | done (#5) |
-| 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | in review |
+| 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | done (#6) |
 | 7 | Analytics: Vercel page views + Supabase `track()` + event catalog | `feat/analytics` | in review |
 
 ## Architecture decisions
