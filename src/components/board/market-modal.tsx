@@ -20,11 +20,13 @@ interface Props {
   canResolve: boolean;
   jollyId: string;
   onClose: () => void;
+  onTradeStart: () => void;
+  onTradeFailed: () => void;
   onTraded: (marketId: string) => void;
 }
 
 /** Market detail: centered dialog on desktop, full-screen sheet on mobile. URL-driven (?m=<id>). */
-export function MarketModal({ state, market, initialOutcomeId, me, now, canResolve, jollyId, onClose, onTraded }: Props) {
+export function MarketModal({ state, market, initialOutcomeId, me, now, canResolve, jollyId, onClose, onTradeStart, onTradeFailed, onTraded }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const outs = outcomesOf(state, market.id);
   const ps = marketPrices(state, market.id);
@@ -38,6 +40,31 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
   };
 
   const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const [payouts, setPayouts] = useState<{ userId: string; amount: number }[]>([]);
+  useEffect(() => {
+    if (market.status !== "resolved") return;
+    let cancelled = false;
+    void createClient()
+      .from("ledger_entries")
+      .select("account_id, amount")
+      .eq("ref_id", market.id)
+      .eq("type", "payout")
+      .gt("amount", 0)
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        const byAccount = new Map(Object.values(state.members).map((m) => [m.accountId, m.userId]));
+        setPayouts(
+          data
+            .flatMap((r) => (byAccount.has(r.account_id) ? [{ userId: byAccount.get(r.account_id)!, amount: r.amount }] : []))
+            .sort((a, b) => b.amount - a.amount),
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Members map changes on every balance tick; payouts only need fetching once per settled market.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [market.id, market.status]);
   const viewed = useRef(false);
   useEffect(() => {
     if (viewed.current) return;
@@ -93,6 +120,14 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
     };
   }, [onClose]);
 
+  const holders = outs.map((o) => ({
+    outcome: o,
+    rows: Object.values(state.positions)
+      .filter((p) => p.outcome_id === o.id && p.shares > 0.005)
+      .sort((a, b) => b.shares - a.shares)
+      .slice(0, 5)
+      .map((p) => ({ userId: p.user_id, shares: p.shares })),
+  }));
   const lead = ps.reduce((best, p, i) => (p > ps[best] ? i : best), 0);
   const myPositions = outs
     .map((o, i) => ({ o, shares: held[i], avg: state.positions[`${me.userId}:${o.id}`]?.avg_cost ?? 0, p: ps[i] }))
@@ -137,6 +172,17 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
                   <div className="mt-3">
                     <Markdown>{resolution.writeup_md}</Markdown>
                   </div>
+                ) : null}
+                {payouts.length ? (
+                  <p className="mt-3 text-sm">
+                    <span className="font-semibold">Paid out:</span>{" "}
+                    {payouts.map((p, i) => (
+                      <span key={p.userId}>
+                        {i ? " · " : ""}
+                        {name(p.userId)} <span className="num font-semibold text-pine">+{formatTokens(p.amount)}</span>
+                      </span>
+                    ))}
+                  </p>
                 ) : null}
                 {evidence.length ? (
                   <div className="mt-4">
@@ -186,6 +232,31 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
               </section>
             ) : null}
 
+            {market.status === "open" && holders.some((h) => h.rows.length) ? (
+              <section>
+                <h3 className="text-sm font-semibold">Who&apos;s holding</h3>
+                <div className={`mt-2 grid gap-3 ${outs.length === 2 ? "sm:grid-cols-2" : ""}`}>
+                  {holders
+                    .filter((h) => h.rows.length)
+                    .map((h) => (
+                      <div key={h.outcome.id} className="rounded-2xl border border-line bg-surface p-3 text-sm">
+                        <p className={`text-xs font-semibold uppercase tracking-wide ${outs.length === 2 && h.outcome.position === 1 ? "text-cranberry" : "text-pine"}`}>
+                          {h.outcome.label}
+                        </p>
+                        <ul className="mt-1.5 space-y-1">
+                          {h.rows.map((r) => (
+                            <li key={r.userId} className={`flex justify-between gap-2 ${r.userId === me.userId ? "font-semibold" : ""}`}>
+                              <span className="truncate">{name(r.userId)}</span>
+                              <span className="num text-muted">{formatShares(r.shares)} sh</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                </div>
+              </section>
+            ) : null}
+
             {market.description ? (
               <section>
                 <h3 className="text-sm font-semibold">Rules</h3>
@@ -228,6 +299,8 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
               balance={me.balance}
               initialOutcomeId={initialOutcomeId}
               now={now}
+              onTradeStart={onTradeStart}
+              onTradeFailed={onTradeFailed}
               onTraded={onTraded}
             />
             {canResolve && market.status === "open" ? (

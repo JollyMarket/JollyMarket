@@ -12,6 +12,7 @@ export default async function JollyLayout({ children, params }: LayoutProps<"/j/
         username={shell.username}
         balance={shell.balance}
         isMarketMaker={shell.isMarketMaker}
+        rank={{ rank: shell.rank, of: shell.memberCount }}
       />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
     </>

@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { loadCurrentStandings } from "@/lib/standings-data";
 import { createClient } from "@/lib/supabase/server";
 
 export interface JollyShell {
@@ -10,6 +11,9 @@ export interface JollyShell {
   role: "owner" | "member";
   balance: number;
   isMarketMaker: boolean;
+  /** Live standing in this Jolly: rank by net worth among memberCount members. */
+  rank: number;
+  memberCount: number;
   myJollies: { id: string; name: string }[];
 }
 
@@ -32,6 +36,7 @@ export const loadJollyShell = cache(async (jollyId: string): Promise<JollyShell>
     supabase.from("profiles").select("username").eq("id", userId).single(),
     supabase.rpc("is_market_maker", { p_jolly: jollyId, p_user: userId }),
   ]);
+  const standings = await loadCurrentStandings(jollyId);
 
   const here = mine?.find((m) => m.jolly_id === jollyId);
   if (!here?.jollies) notFound();
@@ -48,6 +53,8 @@ export const loadJollyShell = cache(async (jollyId: string): Promise<JollyShell>
     role: here.role,
     balance: here.accounts?.balance ?? 0,
     isMarketMaker: Boolean(mm),
+    rank: standings.find((s) => s.userId === userId)?.rank ?? standings.length,
+    memberCount: standings.length,
     myJollies: (mine ?? []).flatMap((m) => (m.jollies ? [{ id: m.jollies.id, name: m.jollies.name }] : [])),
   };
 });

@@ -39,6 +39,7 @@ flowchart LR
 | LMSR library | `supabase/functions/_shared/lmsr.ts` | Prices, cost function, buy/sell quoting; shared by UI and Edge Function |
 | `trade` Edge Function | `supabase/functions/trade` + `_shared/trade-plan.ts` | Authenticates caller, plans/quotes with LMSR, applies via `apply_trade` RPC with optimistic concurrency (ADR-016) |
 | Market board | `src/app/j/[jollyId]`, `src/components/board`, `src/lib/board.ts` | Server snapshot + Realtime reducer; tiles, modal (`?m=`), trade panel, chart, leaderboard (ADR-015) |
+| Standings | `src/lib/standings.ts`, `src/lib/standings-data.ts`, `src/app/j/[jollyId]/standings` | Net-worth ranking, movement, sparklines, calls; header rank chip, board sidebar, rank toast (ADR-019) |
 | Jolly admin | `src/app/app`, `src/app/invite/[code]`, `src/app/j/[jollyId]/members` | Jolly list/create, invite landing + accept, members, invite links, market-maker grants |
 | Database | `supabase/migrations` | Schema, RLS, RPCs for Jolly lifecycle, invites, roles, resolution, cancellation, analytics |
 | Storage | bucket `evidence` | Private resolution evidence; access via RLS on `storage.objects` scoped by Jolly membership |

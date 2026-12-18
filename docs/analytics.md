@@ -46,6 +46,8 @@ flowchart LR
 | `market_resolved` | `resolve_market` succeeded | `evidence_count`, `has_writeup` | `resolve/resolve-form.tsx` |
 | `market_cancelled` | `cancel_market` succeeded | `has_reason` | `resolve/resolve-form.tsx` |
 | `market_maker_granted` | Owner appointed a market maker | `duration`: `permanent` \| `1d` \| `7d` \| `30d` | `members/market-makers-panel.tsx` |
+| `standings_viewed` | Standings page rendered | `period`: `24h` \| `7d`, `members` | `j/[jollyId]/standings/page.tsx` (`TrackOnMount`) |
+| `rank_toast_shown` | The user's own trade changed their rank | `direction`: `up` \| `down` | `board/board.tsx` |
 
 Adding an event: extend `EventProps` + `EVENT_NAMES`, add the name to a new migration that replaces `track_event`'s allow-list, update this table.
 

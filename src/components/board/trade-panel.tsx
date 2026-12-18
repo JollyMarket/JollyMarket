@@ -20,12 +20,14 @@ interface Props {
   balance: number;
   initialOutcomeId: string | null;
   now: Date;
+  onTradeStart: () => void;
+  onTradeFailed: () => void;
   onTraded: (marketId: string) => void;
 }
 
 const QUICK = [1, 5, 10, 25];
 
-export function TradePanel({ market, outcomes, prices, held, balance, initialOutcomeId, now, onTraded }: Props) {
+export function TradePanel({ market, outcomes, prices, held, balance, initialOutcomeId, now, onTradeStart, onTradeFailed, onTraded }: Props) {
   const router = useRouter();
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [idx, setIdx] = useState(() => Math.max(0, outcomes.findIndex((o) => o.id === initialOutcomeId)));
@@ -60,6 +62,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
     setBusy(true);
     setError(null);
     setDone(null);
+    onTradeStart();
     const body =
       side === "buy"
         ? { marketId: market.id, outcomeId: outcomes[idx].id, side, amount: quote.tokens }
@@ -70,6 +73,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
       let detail: { error?: string; code?: string } = {};
       if (error instanceof FunctionsHttpError) detail = await error.context.json().catch(() => ({}));
       track("trade_failed", { side, code: detail.code ?? "network" });
+      onTradeFailed();
       setError(friendlyError({ code: detail.code, message: detail.error ?? error.message }));
       return;
     }

@@ -15,6 +15,33 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | done (#5) |
 | 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | done (#6) |
 | 7 | Analytics: Vercel page views + Supabase `track()` + event catalog | `feat/analytics` | done (#7) |
+| 8 | Docs sync | `docs/readme-sync` | done (#8) |
+| 9 | Mermaid fix + diagram render check in CI | `fix/mermaid-flows` | done (#9) |
+| 10 | Feature: Standings | `feat/standings` | in review |
+| 11 | Synthetic end-to-end correctness suite (against prod) | `feat/e2e-synthetic` | planned |
+| 12 | Branded email via Resend SMTP | `chore/email-resend` | blocked: nameservers + Resend admin key |
+
+## Feature: Standings
+
+**Why.** The fun of a Jolly is beating your friends. Balances alone hide it: cash drops when you buy, so the person with the best calls can look like they're losing. Standings make "who's winning" explicit, everywhere it matters, without adding a second economy.
+
+**Metric.** Net worth = cash + open positions marked to the current LMSR price. Rank = competition ranking by net worth (ties to the cent share a rank). Return = net worth ÷ starting balance − 1. Settled markets count only through cash (payouts and refunds are in the ledger).
+
+**Surfaces.**
+
+| Where | What | Why |
+|---|---|---|
+| `/j/[id]/standings` (nav: Standings) | Your card (rank, return, gap to the next rank or lead over #2, movement, 2-week sparkline); podium for the top 3; full table with movement (24h / 7d toggle), net worth, return, cash, in play, calls (right/total on resolved markets), trend | The first-class view: the scoreboard and the reasons behind it |
+| Header (every Jolly page) | `#2/7` chip next to the balance, linking to Standings; gold when you lead | Constant, low-key awareness |
+| Board sidebar | Live top 8 (+ you if lower) with 24h movement, link to full standings | Rank context where trading happens |
+| After your own trade | Toast "▲ You climbed to #2 of 7" / "▼ You slipped to …" when that trade moved your rank | Immediate feedback that ties trading to the competition |
+| Market modal | "Who's holding" per outcome (top 5); resolved markets show "Paid out: …" | Social stakes per question, and who won each one |
+| `/app` Jolly cards | "#2 of 7" per Jolly | Cross-Jolly glance |
+| Landing + OG image | "Bragging rights, settled." section with a sample standings card (names blurred); OG card shows a standings table | Sells the competitive hook |
+
+**Non-goals (for now).** Badges, streaks, notifications, historical snapshots table (history replays the ledger and trade tape; ADR-019).
+
+**Success signals.** `standings_viewed` per active member per week; share of sessions that open Standings; `rank_toast_shown` up/down mix; trades per member in Jollies with ≥3 members before vs after launch.
 
 ## Architecture decisions
 
@@ -79,6 +106,9 @@ Relative times and close-time checks render from a server-provided `serverNow`, 
 
 ### ADR-018 — Market creation, resolution and evidence UX
 `/j/[id]/new` (market makers only) creates binary markets with an optional opening price (1–99%) or multiple-choice markets (2–10 outcomes) and shows the treasury's worst-case loss (`maxSubsidy`). `/j/[id]/m/[mid]/resolve` (Jolly creator or market author, open markets only) takes a winner, a markdown write-up (react-markdown + GFM; raw HTML never rendered, links `noopener nofollow`) and evidence files. Evidence uploads go to the private `evidence` bucket at `<jolly>/<market>/<uuid>-<name>`; the browser computes SHA-256 and the server stamps `created_at`, then `add_resolution_evidence` records the row. Members view evidence through 10-minute signed URLs. Cancel lives on the same page behind a disclosure with a public reason. Sign-out is `scope: "local"` so it never ends a user's other sessions.
+
+### ADR-019 — Standings are derived, never stored
+`src/lib/standings.ts` (unit-tested) computes current standings from balances + positions + outcome `q`, and historical standings by replaying members' ledger entries (cash) and the trade tape (positions, prices) up to an instant. Movement compares ranks now vs 24 h / 7 d ago; sparklines sample 24 replays over two weeks; "calls" come from trades before each resolution. Server loaders (`standings-data.ts`) page through PostgREST's 1000-row cap. The board recomputes live standings from its Realtime state with the same function. No snapshot table, no new money paths; cost is O(trades + ledger) per replay, fine at Jolly scale.
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
