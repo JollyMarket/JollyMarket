@@ -52,7 +52,8 @@ export function NewMarketForm({ jollyId }: { jollyId: string }) {
       return;
     }
     track("market_created", {
-      market_type: kind,
+      // Same classification as market_viewed / trade_completed: two outcomes is binary.
+      market_type: outcomes.length === 2 ? "binary" : "multi",
       outcomes: outcomes.length,
       has_close_time: Boolean(close),
       opening_price_set: kind === "binary" && openingPct !== 50,
