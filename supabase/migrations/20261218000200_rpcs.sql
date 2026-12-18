@@ -4,7 +4,7 @@
 
 -- Internal helpers --------------------------------------------------------------
 
-create function public._require_uid() returns uuid
+create or replace function public._require_uid() returns uuid
 language plpgsql stable set search_path = '' as $$
 declare
   v_uid uuid := (select auth.uid());
@@ -17,7 +17,7 @@ end;
 $$;
 
 -- 10-char code from a 31-symbol alphabet (no 0/1/i/l/o), ~49 bits from gen_random_uuid's random bytes.
-create function public._random_code() returns text
+create or replace function public._random_code() returns text
 language sql volatile set search_path = '' as $$
   select string_agg(
     substr('abcdefghjkmnpqrstuvwxyz23456789', (get_byte(b, i) % 31) + 1, 1), '' order by i)
@@ -25,7 +25,7 @@ language sql volatile set search_path = '' as $$
        unnest(array[0, 1, 2, 3, 4, 5, 10, 11, 12, 13]) as i;
 $$;
 
-create function public._transfer(
+create or replace function public._transfer(
   p_jolly uuid, p_from uuid, p_to uuid, p_amount numeric, p_type public.ledger_type, p_ref uuid
 ) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -51,7 +51,7 @@ end;
 $$;
 
 -- Moves a market account's whole balance to/from the treasury so it settles to 0 (ADR-002).
-create function public._sweep_market(p_market uuid) returns void
+create or replace function public._sweep_market(p_market uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_jolly uuid;
@@ -71,7 +71,7 @@ end;
 $$;
 
 -- Creates the membership + user account and seeds it from the treasury.
-create function public._add_member(p_jolly uuid, p_user uuid, p_role public.member_role, p_invite uuid)
+create or replace function public._add_member(p_jolly uuid, p_user uuid, p_role public.member_role, p_invite uuid)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -91,7 +91,7 @@ $$;
 
 -- Profiles ---------------------------------------------------------------------
 
-create function public.handle_new_user() returns trigger
+create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_base text;
@@ -129,13 +129,14 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
 -- Jollies ----------------------------------------------------------------------
 
-create function public.create_jolly(p_name text, p_description text default null) returns uuid
+create or replace function public.create_jolly(p_name text, p_description text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := public._require_uid();
@@ -152,7 +153,7 @@ $$;
 
 -- Invites ----------------------------------------------------------------------
 
-create function public.create_invite(p_jolly uuid, p_expires_at timestamptz default null, p_max_uses integer default null)
+create or replace function public.create_invite(p_jolly uuid, p_expires_at timestamptz default null, p_max_uses integer default null)
 returns public.invites
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -172,7 +173,7 @@ begin
 end;
 $$;
 
-create function public.revoke_invite(p_invite uuid) returns void
+create or replace function public.revoke_invite(p_invite uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_jolly uuid;
@@ -187,7 +188,7 @@ end;
 $$;
 
 -- Public (anon) lookup used by /invite/[code]. Reveals only the Jolly name for a valid code.
-create function public.invite_preview(p_code text)
+create or replace function public.invite_preview(p_code text)
 returns table (jolly_name text, inviter text, member_count integer, is_valid boolean, already_member boolean)
 language sql stable security definer set search_path = '' as $$
   select j.name,
@@ -204,7 +205,7 @@ language sql stable security definer set search_path = '' as $$
   where i.code = lower(btrim(p_code));
 $$;
 
-create function public.accept_invite(p_code text) returns uuid
+create or replace function public.accept_invite(p_code text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := public._require_uid();
@@ -242,7 +243,7 @@ $$;
 
 -- Market makers ----------------------------------------------------------------
 
-create function public.grant_market_maker(p_jolly uuid, p_user uuid, p_expires_at timestamptz default null)
+create or replace function public.grant_market_maker(p_jolly uuid, p_user uuid, p_expires_at timestamptz default null)
 returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -268,7 +269,7 @@ begin
 end;
 $$;
 
-create function public.revoke_market_maker(p_jolly uuid, p_user uuid) returns void
+create or replace function public.revoke_market_maker(p_jolly uuid, p_user uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform public._require_uid();
@@ -282,7 +283,7 @@ $$;
 
 -- Markets ----------------------------------------------------------------------
 
-create function public.create_market(
+create or replace function public.create_market(
   p_jolly uuid,
   p_title text,
   p_description text default '',
@@ -340,7 +341,7 @@ $$;
 -- Trading (service_role only; called by the `trade` Edge Function) ---------------
 
 -- Applies a trade the Edge Function priced with lmsr.ts against markets.version = p_expected_version.
-create function public.apply_trade(
+create or replace function public.apply_trade(
   p_user uuid,
   p_market uuid,
   p_outcome uuid,
@@ -428,7 +429,7 @@ $$;
 
 -- Resolution & cancellation ----------------------------------------------------
 
-create function public.resolve_market(p_market uuid, p_winning_outcome uuid, p_writeup_md text default '')
+create or replace function public.resolve_market(p_market uuid, p_winning_outcome uuid, p_writeup_md text default '')
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -477,7 +478,7 @@ begin
 end;
 $$;
 
-create function public.cancel_market(p_market uuid, p_reason text default '') returns void
+create or replace function public.cancel_market(p_market uuid, p_reason text default '') returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_market public.markets;
@@ -517,7 +518,7 @@ begin
 end;
 $$;
 
-create function public.add_resolution_evidence(
+create or replace function public.add_resolution_evidence(
   p_market uuid, p_storage_path text, p_file_name text, p_content_type text, p_size_bytes integer, p_sha256 text
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
