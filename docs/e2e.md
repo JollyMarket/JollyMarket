@@ -43,7 +43,7 @@ Production is shared with real users, so the suite is restricted by construction
 
 - **Synthetic patterns only.** It creates one Jolly named `[E2E] <runId>` (run id like
   `20261218-075456-1cch`) and users `e2e+<runId>-<owner|alice|bob|carol|outsider>@jollymarket.fyi`
-  with usernames `e2e_<last4>_<persona>`. The purge RPCs themselves refuse anything else
+  with display names `E2E <last4> <persona>` and internal usernames generated from their emails. The purge RPCs themselves refuse anything else
   (`[E2E] %` Jollies, `^e2e\+[a-z0-9-]+@jollymarket\.fyi$` users), and the docs guarantee the real
   `[TEST] Cookie Club` tenant and real users are never touched. `e2e/lib/admin.ts` re-checks the
   patterns before calling them.

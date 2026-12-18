@@ -110,6 +110,9 @@ Relative times and close-time checks render from a server-provided `serverNow`, 
 ### ADR-019 — Standings are derived, never stored
 `src/lib/standings.ts` (unit-tested) computes current standings from balances + positions + outcome `q`, and historical standings by replaying members' ledger entries (cash) and the trade tape (positions, prices) up to an instant. Movement compares ranks now vs 24 h / 7 d ago; sparklines sample 24 replays over two weeks; "calls" come from trades before each resolution. Server loaders (`standings-data.ts`) page through PostgREST's 1000-row cap. The board recomputes live standings from its Realtime state with the same function. No snapshot table, no new money paths; cost is O(trades + ledger) per replay, fine at Jolly scale.
 
+### ADR-020 — Display names are the public identity
+Signup collects a required, case-preserving `display_name` (1–60 characters, non-whitespace; spaces allowed). Display names are non-unique and are preferred on every identity surface, including standings, holdings and payouts. The existing globally unique `username` remains an internal compatibility/fallback identifier because profiles and existing clients require it; it is not presented as a handle. The auth trigger accepts `display_name` metadata, retains legacy `username`/`full_name` fallbacks, and existing rows backfill deterministically from their prior display name or username.
+
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
 - `RESEND_API_KEY` + DNS records for `jollymarket.fyi` (Porkbun) — owner. Until then: Supabase's default mailer only delivers to the project team's addresses and rejects custom templates, so magic links / password resets don't reach real users and the branded templates in `supabase/templates/` stay commented out in `config.toml`. Email + password sign-up works without email.

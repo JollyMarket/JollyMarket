@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { formatTokens } from "@/lib/format";
+import { identityName } from "@/lib/identity";
 import { loadJollyShell } from "@/lib/jolly-shell";
 import { createClient } from "@/lib/supabase/server";
 import { InvitePanel, type InviteRow, type InviteStatus } from "./invite-panel";
@@ -40,8 +41,7 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
   const liveGrant = new Map((grants ?? []).map((g) => [g.user_id, { expiresAt: g.expires_at }]));
   const members = (memberships ?? []).map((m) => ({
     userId: m.user_id,
-    username: m.profiles?.username ?? "",
-    name: m.profiles?.display_name || m.profiles?.username || "Unknown",
+    name: identityName({ displayName: m.profiles?.display_name, username: m.profiles?.username }),
     role: m.role,
     balance: m.accounts?.balance ?? 0,
     isCreator: m.user_id === shell.jolly.creatorId,
@@ -85,7 +85,6 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <span className="truncate font-semibold">{m.name}</span>
-                    {m.username && m.name !== m.username ? <span className="truncate text-sm text-muted">@{m.username}</span> : null}
                     {m.userId === shell.userId ? <span className="text-xs text-muted">(you)</span> : null}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
@@ -125,7 +124,7 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
             jollyId={jollyId}
             members={members
               .filter((m) => !m.isCreator)
-              .map((m) => ({ userId: m.userId, name: m.name, username: m.username, grant: m.grant }))}
+              .map((m) => ({ userId: m.userId, name: m.name, grant: m.grant }))}
           />
         </div>
       ) : null}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Movement } from "@/components/sparkline";
 import { formatTokens } from "@/lib/format";
+import { identityName } from "@/lib/identity";
 import type { Standing } from "@/lib/standings";
 
 export function Leaderboard({
@@ -26,7 +27,7 @@ export function Leaderboard({
     <li key={s.userId} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${s.userId === meId ? "bg-surface-2 font-semibold" : ""}`}>
       <span className={`num w-5 text-right text-xs ${s.rank === 1 ? "text-gold" : "text-muted"}`}>{s.rank === 1 ? "✦" : s.rank}</span>
       <span className="min-w-0 flex-1 truncate">
-        {s.displayName || s.username}
+        {identityName(s)}
         {s.userId === creatorId ? <span className="ml-1 text-xs font-normal text-muted">creator</span> : null}
       </span>
       <span className="w-6 text-right">

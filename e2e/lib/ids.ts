@@ -30,8 +30,8 @@ export function assertRunId(runId: string): string {
 
 export const jollyName = (runId: string) => `${JOLLY_PREFIX}${runId}`;
 export const emailOf = (runId: string, p: Persona) => `e2e+${runId}-${p}@jollymarket.fyi`;
-/** Profiles show usernames; keep them recognisable and within ^[a-z0-9_]{3,24}$. */
-export const usernameOf = (runId: string, p: Persona) => `e2e_${runId.slice(-4)}_${p}`;
+/** Human-facing synthetic display names; internal usernames are generated from email addresses. */
+export const displayNameOf = (runId: string, p: Persona) => `E2E ${runId.slice(-4)} ${p}`;
 
 /** Deterministic per-run, per-persona browser anon id (pinned into localStorage.jm_anon_id). */
 export function anonIdOf(runId: string, p: Persona): string {

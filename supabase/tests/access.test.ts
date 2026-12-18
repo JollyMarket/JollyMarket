@@ -77,12 +77,27 @@ describe("profiles", () => {
     expect(byId[c]).toMatch(/^player(_\d{4})?$/);
   });
 
+  it("stores trimmed, case-preserving display names with spaces and permits duplicates", async () => {
+    const a = await newUser({ display_name: "  Dario A.  " });
+    const b = await newUser({ display_name: "Dario A." });
+    const fallback = await newUser({ username: "Snowball_1" });
+    const rows = (await asAdmin("select id, username, display_name from public.profiles where id = any($1)", [[a, b, fallback]])).rows;
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    expect(byId[a].display_name).toBe("Dario A.");
+    expect(byId[b].display_name).toBe("Dario A.");
+    expect(byId[a].username).not.toBe(byId[b].username);
+    expect(byId[fallback].display_name).toBe("Snowball_1");
+  });
+
   it("users may edit only their own profile, within constraints", async () => {
     const { owner, users } = await seedJolly(1);
     await asUser(owner, "update public.profiles set display_name = 'Mx Cocoa' where id = $1", [owner]);
     const other = await asUser(owner, "update public.profiles set display_name = 'hacked' where id = $1 returning id", [users[0]]);
     expect(other.rowCount).toBe(0);
     await expectCode(asUser(owner, "update public.profiles set username = 'Bad Name' where id = $1", [owner]), "23514");
+    await expectCode(asUser(owner, "update public.profiles set display_name = '  \t  ' where id = $1", [owner]), "23514");
+    await expectCode(asUser(owner, "update public.profiles set display_name = repeat('x', 61) where id = $1", [owner]), "23514");
+    await expectCode(asUser(owner, "update public.profiles set display_name = null where id = $1", [owner]), "23502");
     await expectCode(asUser(owner, "update public.profiles set created_at = now() where id = $1", [owner]), "42501");
   });
 });

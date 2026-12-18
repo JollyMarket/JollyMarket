@@ -9,7 +9,7 @@ export default async function JollyLayout({ children, params }: LayoutProps<"/j/
       <AppHeader
         jolly={{ id: shell.jolly.id, name: shell.jolly.name }}
         myJollies={shell.myJollies}
-        username={shell.username}
+        displayName={shell.displayName}
         balance={shell.balance}
         isMarketMaker={shell.isMarketMaker}
         rank={{ rank: shell.rank, of: shell.memberCount }}

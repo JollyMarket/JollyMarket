@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { Card } from "@/components/ui";
 import { formatTokens } from "@/lib/format";
+import { identityName } from "@/lib/identity";
 import { loadCurrentStandings } from "@/lib/standings-data";
 import { createClient } from "@/lib/supabase/server";
 import { CreateJollyForm } from "./create-jolly-form";
@@ -22,7 +23,7 @@ export default async function AppHome() {
       .select("role, accounts(balance), jollies(id, name, description, memberships(count))")
       .eq("user_id", userId)
       .order("joined_at"),
-    supabase.from("profiles").select("username").eq("id", userId).single(),
+    supabase.from("profiles").select("username, display_name").eq("id", userId).single(),
   ]);
 
   const jollies = (memberships ?? []).flatMap((m) =>
@@ -39,7 +40,7 @@ export default async function AppHome() {
         ]
       : [],
   );
-  const username = profile?.username ?? "";
+  const displayName = identityName({ displayName: profile?.display_name, username: profile?.username }, "");
   // Toy scale: a handful of Jollies per user, each a few small queries (cached per request).
   const ranks = new Map(
     await Promise.all(
@@ -53,7 +54,7 @@ export default async function AppHome() {
 
   return (
     <>
-      <AppHeader myJollies={jollies.map(({ id, name }) => ({ id, name }))} username={username} />
+      <AppHeader myJollies={jollies.map(({ id, name }) => ({ id, name }))} displayName={displayName} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         {jollies.length ? (
           <>
@@ -113,7 +114,7 @@ export default async function AppHome() {
               <span className="text-gold" aria-hidden>
                 ✦{" "}
               </span>
-              Welcome{username ? `, @${username}` : ""}
+              Welcome{displayName ? `, ${displayName}` : ""}
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Start your first Jolly</h1>
             <p className="mt-3 text-muted">

@@ -108,7 +108,7 @@ export async function auditRun(db: ReadOnlyDb, a: RunArtifacts): Promise<AuditRo
     ["resolutions", "select count(*)::int as n from public.resolutions where jolly_id = any($1::uuid[]) or resolved_by = any($2::uuid[])", [j, u]],
     ["resolution_evidence", "select count(*)::int as n from public.resolution_evidence where jolly_id = any($1::uuid[]) or uploaded_by = any($2::uuid[])", [j, u]],
     ["market_maker_grants", "select count(*)::int as n from public.market_maker_grants where jolly_id = any($1::uuid[]) or user_id = any($2::uuid[]) or granted_by = any($2::uuid[])", [j, u]],
-    ["profiles", "select count(*)::int as n from public.profiles where id = any($1::uuid[]) or username like $2", [u, `e2e\\_${a.runId.slice(-4)}\\_%`]],
+    ["profiles", "select count(*)::int as n from public.profiles where id = any($1::uuid[]) or username like $2 or display_name like $3", [u, `e2e\\_${a.runId.slice(-4)}\\_%`, `E2E ${a.runId.slice(-4)} %`]],
     ["auth.users", "select count(*)::int as n from auth.users where id = any($1::uuid[]) or email like $2", [u, emailLike]],
     ["analytics_events", "select count(*)::int as n from public.analytics_events where user_id = any($1::uuid[]) or anon_id = any($2::text[])", [u, a.anonIds]],
     [
