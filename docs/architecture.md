@@ -37,7 +37,9 @@ flowchart LR
 | Web app | `src/app` | Marketing site, auth screens, Jolly dashboard, market modal, market-maker and resolution UI |
 | Proxy | `src/proxy.ts` | Refreshes the Supabase session cookie on every request |
 | LMSR library | `supabase/functions/_shared/lmsr.ts` | Prices, cost function, buy/sell quoting; shared by UI and Edge Function |
-| `trade` Edge Function | `supabase/functions/trade` | Authenticates caller, quotes with LMSR, applies via `apply_trade` RPC with optimistic concurrency |
+| `trade` Edge Function | `supabase/functions/trade` + `_shared/trade-plan.ts` | Authenticates caller, plans/quotes with LMSR, applies via `apply_trade` RPC with optimistic concurrency (ADR-016) |
+| Market board | `src/app/j/[jollyId]`, `src/components/board`, `src/lib/board.ts` | Server snapshot + Realtime reducer; tiles, modal (`?m=`), trade panel, chart, leaderboard (ADR-015) |
+| Jolly admin | `src/app/app`, `src/app/invite/[code]`, `src/app/j/[jollyId]/members` | Jolly list/create, invite landing + accept, members, invite links, market-maker grants |
 | Database | `supabase/migrations` | Schema, RLS, RPCs for Jolly lifecycle, invites, roles, resolution, cancellation, analytics |
 | Storage | bucket `evidence` | Private resolution evidence; access via RLS on `storage.objects` scoped by Jolly membership |
 

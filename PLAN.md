@@ -11,8 +11,8 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 1 | Scaffold: Next.js, tooling, CI, docs skeleton, Vercel | `feat/scaffold` | done (#1) |
 | 2 | LMSR math library (100% coverage) + pricing doc | `feat/lmsr` | done (#2) |
 | 3 | Database: schema, RLS, RPCs, SQL tests, data-model doc | `feat/db` | done (#3) |
-| 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | in review |
-| 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | planned |
+| 4 | Brand, auth (email+password, magic link), marketing site, email templates | `feat/brand-auth` | done (#4) |
+| 5 | Jolly app: market grid, market modal, trade Edge Function, realtime, invites | `feat/app` | in review |
 | 6 | Market makers, market creation, resolution with evidence | `feat/market-making` | planned |
 | 7 | Analytics: Vercel page views + Supabase `track()` + event catalog | `feat/analytics` | planned |
 
@@ -67,6 +67,15 @@ Clients get `SELECT` under RLS and nothing else (except editing their own profil
 
 ### ADR-014 — Session handling: `@supabase/ssr` cookies, `proxy.ts` gate, `getClaims()`
 `src/proxy.ts` (Next 16's renamed middleware) refreshes the session cookie on every request, redirects signed-out users away from `/app` and `/j/*`, and sends signed-in users from `/`, `/login`, `/signup` to `next` or `/app`. Identity on the server comes from `auth.getClaims()` (JWT verified against the project's signing keys). Every `next` parameter passes through `safeNext()` (open-redirect guard, unit-tested). Magic links and password resets use the PKCE `{{ .ConfirmationURL }}` → `/auth/callback?code=…` flow.
+
+### ADR-015 — Board state: server snapshot + Realtime reducer
+`/j/[id]` loads markets, outcomes, members, positions, resolutions and the latest 1000 trades server-side (RLS), then a client reducer (`src/lib/board.ts`, unit-tested) applies `postgres_changes` from one channel per Jolly (`jolly_id=eq.<id>`). Volume, charts (`priceHistory` replay), activity and the leaderboard's mark-to-market net worth are all derived client-side from that state. After the user's own trade the modal also refetches the market's rows in case Realtime lags. Toy scale makes the whole-Jolly trade tape cheap; revisit past ~1000 trades per Jolly.
+
+### ADR-016 — Trade Edge Function contract
+`POST /functions/v1/trade` with `{ marketId, outcomeId, side: "buy", amount }` or `{ …, side: "sell", shares }`. `verify_jwt = false` in config; the function verifies the bearer token with `auth.getUser`. Planning (`_shared/trade-plan.ts`, 100% coverage) and pricing (`lmsr.ts`) are pure modules; the function only does I/O and retries stale quotes up to 3×. Non-members get 404 like a missing market so ids don't leak across Jollies. Errors are `{ error, code }` with HTTP status = code number.
+
+### ADR-017 — Hydration-safe clock
+Relative times and close-time checks render from a server-provided `serverNow`, then switch to a shared 30-second client clock (`useNow`, `useSyncExternalStore`) — no hydration mismatches, no per-component timers.
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.

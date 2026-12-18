@@ -13,8 +13,8 @@ Score the code path on four questions. Any **yes** on (1) or (2) → *test-criti
 
 | Bucket | Requirement | Examples |
 |---|---|---|
-| **Test-critical** | Must be tested before merge. Pricing math: 100% line/branch/function coverage enforced by Vitest thresholds. | `lmsr.ts`, trade planning, `apply_trade`, `resolve_market`, `cancel_market`, RLS policies, invite acceptance, role checks |
-| **Test-preferred** | Test when the cost is proportionate; otherwise justify in the PR. | formatting helpers, analytics event validation, form parsing, route guards |
+| **Test-critical** | Must be tested before merge. Pricing math and trade planning: 100% line/branch/function coverage enforced by Vitest thresholds. | `lmsr.ts`, `trade-plan.ts`, `apply_trade`, `resolve_market`, `cancel_market`, RLS policies, invite acceptance, role checks |
+| **Test-preferred** | Test when the cost is proportionate; otherwise justify in the PR. | `board.ts` reducer/selectors, `format.ts`, `errors.ts`, `safe-next.ts`, analytics event validation |
 | **Test-optional** | Covered by browser verification screenshots; no unit test expected. | presentational components, layout, marketing copy, styling |
 
 ## Layers
@@ -23,7 +23,7 @@ Score the code path on four questions. Any **yes** on (1) or (2) → *test-criti
 |---|---|---|
 | Unit (TS) | Vitest + v8 coverage | `npm run test:coverage`, CI `quality` job |
 | Database (SQL, RLS, RPCs) | Vitest + `pg` against a throwaway Postgres with a Supabase auth stub | `npm run test:db` (local: `mise exec postgres@17 -- npm run test:db`), CI `db` job |
-| Edge Function types | `deno check` | `npm run check:functions`, CI (lands with the first Edge Function) |
+| Edge Function types | `deno check` | `npm run check:functions`, CI `quality` job |
 | UI verification | Playwright screenshots | per PR, saved to `verifications/<PR>/` |
 
 Production data is never used by automated tests.
