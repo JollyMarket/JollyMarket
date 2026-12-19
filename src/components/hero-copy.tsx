@@ -15,9 +15,11 @@ const CLOSE_DELAY_MS = 250;
 
 // Easter egg: roughly 1 in 20 page loads swaps the hero copy. The roll is client-only (server snapshot is the
 // default) so static output stays stable; the rolled value is memoised so re-renders don't flip it.
+// NEXT_PUBLIC_FORCE_HERO_EGG=1 shows it on every load, but never on a production deployment.
+const FORCE_EGG = process.env.NEXT_PUBLIC_FORCE_HERO_EGG === "1" && process.env.NEXT_PUBLIC_VERCEL_ENV !== "production";
 let rolled: boolean | undefined;
 const subscribe = () => () => {};
-const getClient = () => (rolled ??= Math.random() < 1 / 20);
+const getClient = () => (rolled ??= FORCE_EGG || Math.random() < 1 / 20);
 const getServer = () => false;
 
 export function HeroCopy() {
