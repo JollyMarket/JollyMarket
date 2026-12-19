@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CtaLink } from "@/components/track";
+import { HeroCopy } from "@/components/hero-copy";
 import { Logo } from "@/components/logo";
 import { buttonClass } from "@/components/ui";
 
@@ -58,10 +59,7 @@ export default function Home() {
               <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl" style={{ fontVariationSettings: '"SOFT" 50, "opsz" 144' }}>
                 Settle it like a market.
               </h1>
-              <p className="mt-5 max-w-xl text-lg text-muted">
-                JollyMarket gives your group a private market for the questions you argue about. Everyone gets 100 tokens.
-                The price is the group&apos;s best guess, you can bet against it — and the standings keep score.
-              </p>
+              <HeroCopy />
               <div className="mt-8 flex flex-wrap gap-3">
                 <CtaLink cta="hero_create" href="/signup" className={buttonClass("primary", "px-5 py-3 text-base")}>
                   Create your Jolly
