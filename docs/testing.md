@@ -26,6 +26,8 @@ Score the code path on four questions. Any **yes** on (1) or (2) → *test-criti
 | Edge Function types | `deno check` | `npm run check:functions`, CI `quality` job |
 | UI verification | Playwright screenshots | per PR, saved to `verifications/<PR>/` |
 | Docs diagrams | `npm run docs:check` renders every mermaid block with the mermaid package in headless Chromium | CI `docs` job |
+| Migration hygiene | `npm run check:migrations`: unique versions; on PRs, new versions sort after main's and existing migrations are unchanged | CI `migrations` job |
+| Production drift | `npm run check:drift`: production (read-only) vs a fresh migration build — unapplied migrations, functions, grants, RLS, policies, triggers, realtime | CI `drift` job after each deploy; daily `drift.yml` |
 | Synthetic end-to-end | Playwright drives the real UI against the production project with clearly-labelled synthetic data; verifies pricing/ledger/standings algorithms step by step, purges everything, then audits for leftovers. Not in CI (prod-mutating) — run on demand: `docs/e2e.md`. | `e2e/`, `npm run e2e:synthetic`; latest report committed at `e2e/reports/latest.md` |
 | Synthetic liquidity and stress | API-level runs against the production project (no browser): the same trade script at b = 5/25/100/400, then parallel buys/sells, a double-spend attempt, a mixed storm, cent boundaries, prices saturated to 0/1, and settlement of the stressed markets — every result checked against `lmsr.ts` replays and read-only SQL, then purged and audited. Not in CI (prod-mutating): `docs/e2e.md#liquidity-and-stress-runs`. | `npm run e2e:b-sweep`, `npm run e2e:stress`; reports at `e2e/reports/latest-b-sweep.md`, `latest-stress.md` |
 

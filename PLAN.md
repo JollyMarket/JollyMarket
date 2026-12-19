@@ -21,6 +21,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 11 | Synthetic end-to-end correctness suite (against prod) | `feat/e2e-synthetic` | done (#11); first run 712/716 checks, bug it found fixed in #12 |
 | 12 | Branded email via Resend SMTP | `chore/email-resend` | blocked: nameservers + Resend admin key |
 | 13 | Liquidity (b) sweep + concurrency/saturation stress runs (against prod) | `test/liquidity-and-stress` | done (#16); b-sweep 421/421, stress 390/390 checks, observations in docs/e2e.md |
+| 14 | CI/CD for migrations + Edge Functions, drift check (ADR-021) | `ci/deploy-migrations` | in review; needs `SUPABASE_DB_PASSWORD` + `SUPABASE_ACCESS_TOKEN` repo secrets |
 
 ## Feature: Standings
 
@@ -113,6 +114,14 @@ Relative times and close-time checks render from a server-provided `serverNow`, 
 
 ### ADR-020 — Display names are the public identity
 Signup collects a required, case-preserving `display_name` (1–60 characters, non-whitespace; spaces allowed). Display names are non-unique and are preferred on every identity surface, including standings, holdings and payouts. The existing globally unique `username` remains an internal compatibility/fallback identifier because profiles and existing clients require it; it is not presented as a handle. The auth trigger accepts `display_name` metadata, retains legacy `username`/`full_name` fallbacks, and existing rows backfill deterministically from their prior display name or username.
+
+### ADR-021 — CI applies migrations; production is checked for drift
+Merging used to depend on someone running `supabase db push` by hand. #19's migration reused version 700, the push failed, and #20's renumbered fix was never applied. Separately, five grants and function bodies changed in production outside migrations (#24). Now:
+- **PR check:** `check:migrations` requires unique versions, requires new versions to sort after main's latest (`db push` refuses out-of-order versions), and fails on edits to migrations already on main, because production would never re-run them.
+- **Deploy:** on `main`, the `deploy` job (after lint, types, unit and DB tests) runs `supabase db push` and then deploys every Edge Function. It runs one at a time and is never cancelled.
+- **Drift check:** `check:drift` builds the migrations on a fresh Postgres and compares production with it (read-only): applied versions, functions (body, defaults, language, volatility, settings, `EXECUTE` for the API roles), table and column grants, RLS, policies, triggers and the realtime publication. It runs after every deploy and daily.
+- **Stub fidelity:** the stub now mirrors Supabase's default privileges on `public`, so DB tests see the grants production does.
+- **Ordering:** Vercel still deploys the web app on its own, so a migration must work with the app version already live (expand first, contract in a later PR).
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.

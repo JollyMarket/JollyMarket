@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs are cancelled; main runs queue so a deploy is never cut off mid-push.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -27,6 +28,22 @@ jobs:
         with:
           deno-version: v2.x
       - run: npm run check:functions
+
+  migrations:
+    name: Migration versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check:migrations
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
 
   db:
     name: Database tests (migrations, RLS, RPCs)
@@ -62,3 +79,46 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run docs:check
+
+  # Production deploy of the database and Edge Functions (Vercel deploys the web app on its own).
+  # Migrations go first so a function never runs against a schema it doesn't expect.
+  deploy:
+    name: Deploy migrations and Edge Functions
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, migrations, db]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      SUPABASE_PROJECT_REF: ftnbnbvysnaacadjwqix
+      SUPABASE_POOLER_HOST: aws-0-us-east-2.pooler.supabase.com
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+      - name: Production connection string
+        run: |
+          # Check both secrets before touching production, so a deploy never stops half-way.
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::secret SUPABASE_DB_PASSWORD is not set"; exit 1; }
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::secret SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
+          password=$(jq -rn --arg p "$SUPABASE_DB_PASSWORD" '$p|@uri')
+          echo "::add-mask::$password"
+          echo "PROD_DATABASE_URL=postgresql://postgres.${SUPABASE_PROJECT_REF}:${password}@${SUPABASE_POOLER_HOST}:5432/postgres" >> "$GITHUB_ENV"
+      - name: Apply migrations
+        run: supabase db push --db-url "$PROD_DATABASE_URL"
+      - name: Deploy Edge Functions
+        run: |
+          for entry in supabase/functions/*/index.ts; do
+            name=$(basename "$(dirname "$entry")")
+            supabase functions deploy "$name" --use-api --project-ref "$SUPABASE_PROJECT_REF"
+          done
+
+  drift:
+    name: Production matches migrations
+    needs: deploy
+    uses: ./.github/workflows/drift.yml
+    secrets: inherit

@@ -20,8 +20,7 @@ Next.js 16 on Vercel · Supabase (Postgres + PL/pgSQL, Auth, Realtime, Edge Func
 ## Deploy
 
 - **Web**: Vercel builds every push; `main` deploys to production, branches get preview URLs.
-- **Database**: `supabase db push` applies `supabase/migrations/` to the project when a PR merges.
-- **Edge Functions**: `supabase functions deploy trade --use-api`.
+- **Database and Edge Functions**: CI's `deploy` job runs on every push to `main` after the checks pass. It runs `supabase db push` and then deploys each function in `supabase/functions/`. The drift check then confirms production matches the migrations; it also runs daily (`.github/workflows/drift.yml`). Needs repo secrets `SUPABASE_DB_PASSWORD` and `SUPABASE_ACCESS_TOKEN`.
 - **Auth settings**: `supabase config push` (templates stay disabled until SMTP is configured — see PLAN.md open items).
 
 ## Develop
@@ -39,6 +38,8 @@ npm run dev
 | `npm run test:coverage` | Unit tests; `lmsr.ts` and `trade-plan.ts` must stay at 100% coverage |
 | `npm run test:db` | Migrations, RLS and RPCs on a throwaway Postgres (`mise exec postgres@17 -- npm run test:db` locally; CI uses a service container) |
 | `npm run check:functions` | `deno check` the Edge Functions |
+| `npm run check:migrations` | Migration names and unique versions; with `BASE_REF=origin/main`, new migrations must sort after main's and existing ones must not change |
+| `npm run check:drift` | Compare production (`PROD_DATABASE_URL`, read-only) with a fresh migration build on `DATABASE_URL`: unapplied migrations, functions, grants, RLS, policies, triggers, realtime |
 
 All environments point at the production Supabase project — read [AGENTS.md](AGENTS.md) before touching data.
 
