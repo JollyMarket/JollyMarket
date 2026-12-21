@@ -281,16 +281,20 @@ describe("resolution", () => {
     await expectConserved(jolly);
   });
 
-  it("the market author can resolve even without a live grant; outsiders cannot see it", async () => {
+  it("a market-maker author resolves only with a live grant that can resolve; outsiders cannot see it", async () => {
     const { owner, jolly, users } = await seedJolly(1);
     const author = users[0];
-    await rpc(owner, "grant_market_maker", { p_jolly: jolly, p_user: author });
+    await rpc(owner, "grant_market_maker", { p_jolly: jolly, p_user: author, p_can_resolve: true });
     const market = await seedMarket(author, jolly);
-    await rpc(owner, "revoke_market_maker", { p_jolly: jolly, p_user: author });
+    const second = await seedMarket(author, jolly);
     const s = await marketState(market);
     await expectCode(rpc(await newUser(), "resolve_market", { p_market: market, p_winning_outcome: s.outcomes[1].id }), "JM404");
     await expectCode(rpc(author, "resolve_market", { p_market: market, p_winning_outcome: owner }), "JM404");
     await rpc(author, "resolve_market", { p_market: market, p_winning_outcome: s.outcomes[1].id });
+
+    await rpc(owner, "revoke_market_maker", { p_jolly: jolly, p_user: author });
+    const s2 = await marketState(second);
+    await expectCode(rpc(author, "resolve_market", { p_market: second, p_winning_outcome: s2.outcomes[0].id }), "JM403");
     await expectConserved(jolly);
   });
 });
