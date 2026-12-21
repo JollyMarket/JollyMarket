@@ -36,6 +36,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
@@ -50,6 +51,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

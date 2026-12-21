@@ -413,6 +413,10 @@ deno_version = 2
 [functions.trade]
 verify_jwt = false
 
+# The bearer is an agent key (jm_…, PLAN.md ADR-022), not a Supabase JWT; the function verifies it.
+[functions.mcp]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
