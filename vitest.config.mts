@@ -29,6 +29,18 @@ export default defineConfig({
           functions: 100,
           lines: 100,
         },
+        "supabase/functions/_shared/evidence.ts": {
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
+        "supabase/functions/_shared/agent-auth.ts": {
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
+        },
       },
     },
     passWithNoTests: true,
