@@ -22,7 +22,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 12 | Branded email via Resend SMTP | `chore/email-resend` | blocked: nameservers + Resend admin key |
 | 13 | Liquidity (b) sweep + concurrency/saturation stress runs (against prod) | `test/liquidity-and-stress` | done (#16); b-sweep 421/421, stress 390/390 checks, observations in docs/e2e.md |
 | 14 | CI/CD for migrations + Edge Functions, drift check (ADR-021) | `ci/deploy-migrations` | in review; needs `SUPABASE_DB_PASSWORD` + `SUPABASE_ACCESS_TOKEN` repo secrets |
-| 15 | Design refresh A: tokens, brand/data color split, components, `/design` (ADR-022) | `ui/design-foundations` | in review |
+| 15 | Design refresh A: tokens, brand/data color split, components, `/design` (ADR-022) | `ui/design-foundations` | in review (#28) |
 | 16 | Design refresh B: new home page, animated sample market, landing reachable when signed in | `ui/home-refresh` | planned |
 | 17 | Design refresh C: About as build write-up, auth polish, invite previews, mobile | `ui/supporting-pages` | planned |
 | 18 | Design refresh E: signed-in app audit and pass | `ui/app-pass` | planned |
