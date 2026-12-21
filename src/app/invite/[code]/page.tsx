@@ -39,9 +39,9 @@ export default async function InvitePage({ params }: PageProps<"/invite/[code]">
       <Shell>
         <TrackOnMount name="invite_viewed" props={{ state: "member", signed_in: signedIn }} />
         <Card className="p-6 text-center">
-          <p className="text-sm text-muted">You&apos;re already in</p>
-          <h1 className="mt-1 break-words font-display text-2xl font-semibold">{preview.jolly_name}</h1>
-          <Link href={jollyId ? `/j/${jollyId}` : "/app"} className={buttonClass("primary", "mt-6 w-full")}>
+          <p className="text-small text-muted">You&apos;re already in</p>
+          <h1 className="mt-1 break-words heading text-display-3">{preview.jolly_name}</h1>
+          <Link href={jollyId ? `/j/${jollyId}` : "/app"} className={buttonClass("primary", { className: "mt-6 w-full" })}>
             Open {preview.jolly_name}
           </Link>
         </Card>
@@ -66,17 +66,14 @@ export default async function InvitePage({ params }: PageProps<"/invite/[code]">
     <Shell>
       <TrackOnMount name="invite_viewed" props={{ state: "valid", signed_in: signedIn }} />
       <Card className="p-6 text-center">
-        <p className="text-sm text-muted">
+        <p className="text-small text-muted">
           <span className="font-medium text-ink">{preview.inviter}</span> invited you to
         </p>
-        <h1 className="mt-1 break-words font-display text-3xl font-semibold tracking-tight">{preview.jolly_name}</h1>
-        <p className="mt-2 text-sm text-muted">
+        <h1 className="mt-1 break-words heading text-display-2">{preview.jolly_name}</h1>
+        <p className="mt-2 text-small text-muted">
           <span className="num">{members}</span> {members === 1 ? "member" : "members"} already trading
         </p>
-        <p className="mt-5 rounded-xl bg-surface-2 px-4 py-3 text-sm">
-          <span className="text-gold" aria-hidden>
-            ✦{" "}
-          </span>
+        <p className="mt-5 rounded-control bg-surface-2 px-4 py-3 text-small">
           Everyone starts with <span className="num font-semibold">100</span> tokens to bet on the group&apos;s questions.
         </p>
         <div className="mt-6 flex flex-col gap-2">
@@ -103,7 +100,7 @@ function Shell({ children }: { children: ReactNode }) {
     <main className="flex flex-1 flex-col items-center px-4 py-10 sm:py-16">
       <Logo size="md" />
       <div className="mt-8 w-full max-w-sm">{children}</div>
-      <p className="mt-10 text-xs text-muted">
+      <p className="mt-10 text-caption text-muted">
         Need a hand? <a className="underline" href="mailto:hello@jollymarket.fyi">hello@jollymarket.fyi</a>
       </p>
     </main>
@@ -113,9 +110,9 @@ function Shell({ children }: { children: ReactNode }) {
 function DeadEnd({ title, home, children }: { title: string; home: string; children: ReactNode }) {
   return (
     <Card className="p-6 text-center">
-      <h1 className="font-display text-2xl font-semibold">{title}</h1>
-      <p className="mt-3 text-sm text-muted">{children}</p>
-      <Link href={home} className={buttonClass("secondary", "mt-6 w-full")}>
+      <h1 className="heading text-display-3">{title}</h1>
+      <p className="mt-3 text-small text-muted">{children}</p>
+      <Link href={home} className={buttonClass("secondary", { className: "mt-6 w-full" })}>
         {home === "/app" ? "Back to your Jollies" : "Go to JollyMarket"}
       </Link>
     </Card>

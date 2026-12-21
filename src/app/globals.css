@@ -1,84 +1,59 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-/*
- * JollyMarket design tokens (docs/brand.md).
- * Light = "cream filling", dark = "cookie". Accents from the logo: pine (YES), cranberry (NO), gold (star).
- */
-:root {
-  --bg: #f7f3ea;
-  --surface: #fffdf8;
-  --surface-2: #f1ece1;
-  --ink: #1c1715;
-  --muted: #6f6862;
-  --line: #e6ded1;
-  --pine: #2e5e3e;
-  --pine-soft: #e3ede4;
-  --cranberry: #a63a35;
-  --cranberry-soft: #f5e3e1;
-  --on-pine: #ffffff;
-  --on-cranberry: #ffffff;
-  --gold: #d4a02a;
-  /* The contrasting "other layer" of the cookie: dark band on cream, cream band on dark. */
-  --band: #1c1715;
-  --on-band: #f3eee4;
-  color-scheme: light;
-}
+/* Base rules sit in the base layer so utilities (outline-none on a dialog, say) still win. */
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15110f;
-    --surface: #1f1a18;
-    --surface-2: #29221f;
-    --ink: #f3eee4;
-    --muted: #a39a90;
-    --line: #2e2724;
-    --pine: #5fa673;
-    --pine-soft: #1f2e23;
-    --cranberry: #d56a63;
-    --cranberry-soft: #36201e;
-    --on-pine: #15110f;
-    --on-cranberry: #15110f;
-    --gold: #e0b24a;
-    --band: #efe8da;
-    --on-band: #1c1715;
-    color-scheme: dark;
+  /* One focus ring for every control. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 }
 
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-pine: var(--pine);
-  --color-pine-soft: var(--pine-soft);
-  --color-cranberry: var(--cranberry);
-  --color-cranberry-soft: var(--cranberry-soft);
-  --color-on-pine: var(--on-pine);
-  --color-on-cranberry: var(--on-cranberry);
-  --color-gold: var(--gold);
-  --color-band: var(--band);
-  --color-on-band: var(--on-band);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, serif;
+@utility focus-ring {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
-body {
-  background: var(--bg);
-  color: var(--ink);
+/* Display headings: Fraunces with the logo's soft terminals. */
+@utility heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variation-settings: "SOFT" 50;
+  text-wrap: balance;
+}
+
+/*
+ * Numbers. `num` is for anything in a column or anything that changes in place: Inter tabular figures,
+ * so values line up and never jitter. `num-display` is for standalone, static figures (hero stats, rank):
+ * Fraunces, which has no tabular figures and so must never sit in a column or animate.
+ */
+@utility num {
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum", "lnum";
 }
 
-/* Prices and balances never jitter. */
-.num {
-  font-variant-numeric: tabular-nums;
+@utility num-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variation-settings: "SOFT" 50;
+  font-variant-numeric: lining-nums;
 }
 
-/* Faint powdered-sugar speckle used on the marketing hero. */
-.speckle {
-  background-image: radial-gradient(color-mix(in srgb, var(--gold) 35%, transparent) 0.6px, transparent 0.8px);
-  background-size: 22px 22px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

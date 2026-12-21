@@ -9,6 +9,7 @@ Anchor for implementing agents. Keep under 250 lines. Product spec: `PRD.md` (im
 - **Money path.** Every token movement is a pair of `ledger_entries` rows inside one PL/pgSQL transaction. Never update `accounts.balance` anywhere else.
 - **Pricing math** lives only in `supabase/functions/_shared/lmsr.ts`. 100% coverage is enforced; don't duplicate formulas in SQL or components.
 - **Prices are derived** from `outcomes.q` at read time; never store a price.
+- **Design tokens** live only in `src/app/tokens.css` (ADR-022); `npm run check:tokens` enforces it. Green and red are data colors (prices, bars, deltas, Yes/No), never decoration. Reuse `src/components/ui.tsx` and check `/design` before adding a style.
 - **Analytics**: new product events go in `src/lib/analytics-catalog.ts` + a migration extending `track_event`'s allow-list + `docs/analytics.md`. No PII or user content in props.
 
 ## Layout

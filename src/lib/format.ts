@@ -15,6 +15,11 @@ export function formatChance(p: number): string {
   return `${Math.round(p * 100)}%`;
 }
 
+/** Return as a signed percent with one decimal and a true minus sign: "+42.8%", "−3.6%". */
+export function formatReturn(x: number): string {
+  return `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+}
+
 /** Share price in tokens (0.00–1.00). */
 export function formatPrice(p: number): string {
   return p.toFixed(2);

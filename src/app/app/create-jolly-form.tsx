@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button, Field, inputClass } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
@@ -42,7 +42,7 @@ export function CreateJollyForm() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <Field label="Name" name="name" required maxLength={NAME_MAX} placeholder="The Hendersons' Holiday Market" autoComplete="off" />
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className="flex flex-col gap-1.5 text-small">
         <span className="font-medium text-ink">
           Description <span className="font-normal text-muted">(optional)</span>
         </span>
@@ -53,9 +53,9 @@ export function CreateJollyForm() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Who it's for and what you'll bet on."
-          className="resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base text-ink outline-none ring-gold/40 placeholder:text-muted focus:border-gold focus:ring-2"
+          className={`resize-y ${inputClass}`}
         />
-        <span className="num self-end text-xs text-muted">
+        <span className="num self-end text-caption text-muted">
           {description.length}/{DESCRIPTION_MAX}
         </span>
       </label>
@@ -63,7 +63,7 @@ export function CreateJollyForm() {
       <Button type="submit" disabled={busy}>
         {busy ? "Creating…" : "Create Jolly"}
       </Button>
-      <p className="text-xs text-muted">You&apos;ll start with 100 tokens and be the Jolly&apos;s first market maker.</p>
+      <p className="text-caption text-muted">You&apos;ll start with 100 tokens and be the Jolly&apos;s first market maker.</p>
     </form>
   );
 }

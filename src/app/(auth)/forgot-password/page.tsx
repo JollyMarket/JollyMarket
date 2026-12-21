@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <Card className="p-6">
-      <h1 className="font-display text-2xl font-semibold">Reset your password</h1>
+      <h1 className="heading text-display-3">Reset your password</h1>
       {sent ? (
         <div className="mt-5">
           <Alert tone="info">If that email has an account, a reset link is on its way.</Alert>
@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <p className="mt-5 text-sm text-muted">
+      <p className="mt-5 text-small text-muted">
         <Link className="underline" href="/login">
           Back to sign in
         </Link>

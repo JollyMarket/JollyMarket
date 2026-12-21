@@ -1,40 +1,52 @@
 # JollyMarket brand
 
-A premium product with a cozy December palette: cream filling and cookie dark, with pine, cranberry and gold from the tree mark. Keep the holiday notes subtle.
+A premium, year-round product: cream filling and cookie dark, with ink, gold and deep cranberry from the tree mark. The holiday is a garnish, not the base.
+
+Every value below lives in `src/app/tokens.css` and nowhere else (`npm run check:tokens`). `/design` renders all of them.
 
 ## Palette
 
-| Token      | Light ("cream filling") | Dark ("cookie") |
-|------------|-------------------------|-----------------|
-| background | `#F7F3EA`               | `#15110F`       |
-| surface    | `#FFFDF8`               | `#1F1A18`       |
-| ink        | `#1C1715`               | `#F3EEE4`       |
-| muted      | `#6F6862`               | `#A39A90`       |
-| border     | `#E6DED1`               | `#2E2724`       |
+Brand colors are for chrome, text and decoration. Green and red never appear here.
 
-Secondary surfaces and the contrasting "band" (the Oreo layer that inverts between themes):
+| Token            | Light     | Dark      | Use |
+|------------------|-----------|-----------|-----|
+| bg (cream)       | `#F7F3EA` | `#15110F` | Page background |
+| surface (paper)  | `#FFFDF8` | `#1F1A18` | Cards, inputs |
+| surface-2        | `#F1ECE1` | `#29221F` | Sunken areas, neutral chips |
+| line             | `#E6DED1` | `#2E2724` | Borders, dividers |
+| ink              | `#1C1715` | `#F3EEE4` | Text, primary buttons |
+| muted (secondary ink) | `#655E58` | `#A39A90` | Secondary text, labels. 5.75:1 on cream |
+| gold             | `#D4A02A` | `#E0B24A` | Ornament fills only (2.1:1 on cream, so never text) |
+| gold-ink         | `#8A6514` | `#E0B24A` | Gold text, the focus ring. 4.8:1 on cream |
+| cranberry-deep   | `#7A2530` | `#E0939A` | Errors, destructive actions |
+| evergreen        | `#244B32` | `#244B32` | The logo's tree, nowhere else |
+| band / on-band   | ink / cream | ink / cream | The inverted "cookie" layer |
 
-| Token      | Light     | Dark      |
-|------------|-----------|-----------|
-| surface-2  | `#F1ECE1` | `#29221F` |
-| band       | `#1C1715` | `#EFE8DA` |
-| on-band    | `#F3EEE4` | `#1C1715` |
+Data colors are only for prices, probability bars, deltas and Yes/No, and never change with the season:
 
-Accents (dark mode lifts them for contrast on the cookie background):
+| Token                | Light     | Dark      |
+|----------------------|-----------|-----------|
+| market-yes, delta-up | `#2E5E3E` | `#5FA673` |
+| market-no, delta-down | `#A63A35` | `#D56A63` |
+| market-yes-soft      | `#E3EDE4` | `#1F2E23` |
+| market-no-soft       | `#F5E3E1` | `#36201E` |
+| on-market-yes / -no  | `#FFFFFF` | `#15110F` |
 
-| Accent    | Light     | Dark      | Text on it (light / dark) | Use                     |
-|-----------|-----------|-----------|---------------------------|-------------------------|
-| pine      | `#2E5E3E` | `#5FA673` | `#FFFFFF` / `#15110F`     | YES, primary buttons    |
-| cranberry | `#A63A35` | `#D56A63` | `#FFFFFF` / `#15110F`     | NO, destructive         |
-| gold      | `#D4A02A` | `#E0B24A` | `#1C1715`                 | star, highlights, focus |
+Seasonal garnish (`--seasonal-1`, `--seasonal-2`, the shard band) sits in its own block in the token file so it can be deleted in January.
 
-Soft tints (`pine-soft`, `cranberry-soft`) back YES/NO chips: light `#E3EDE4` / `#F5E3E1`, dark `#1F2E23` / `#36201E`.
+## Shape and ornament
+
+- Radii: `rounded-chip` (8px), `rounded-control` (12px, buttons and inputs), `rounded-card` (16px), `rounded-full`.
+- Cards are flat. Only floating layers (menus, dialogs, toasts) use `shadow-pop`.
+- The one ornament is the shard: facets lifted from the logo (`src/components/shard.tsx`). It marks the standings leader, sits in empty states and makes the seasonal band, and appears at most three times on a page. No sparkles, dot grids or numbered circles.
 
 ## Typography
 
-- **Fraunces** (variable): wordmark and display headings. The wordmark uses wght 600, opsz 144, SOFT 50, WONK 0; taglines use wght 400.
+- **Fraunces** (variable): wordmark and display headings (`heading`: wght 600, SOFT 50). Taglines use wght 400.
 - **Inter**: all UI text.
-- **Prices and percentages**: use tabular numerals (`font-variant-numeric: tabular-nums`) so columns don't shift as values change.
+- **Scale:** `text-display-1` (hero), `text-display-2` (page and section headings), `text-display-3`, `text-title`, `text-body`, `text-small`, plus `text-label` (13px) and `text-caption` (12px) for UI chrome.
+- **Small label above headings:** `<Eyebrow>`: sentence case, 13px, semibold, secondary ink. Headings are sentence case everywhere.
+- **Numbers:** `num` (Inter tabular figures) for anything in a column or that changes in place. `num-display` (Fraunces) for standalone, static figures. Fraunces has no tabular figures, so it never sits in a column or animates.
 - **Email**: `"Fraunces", Georgia, serif` for headings and the system sans stack for body text. Email clients don't load web fonts.
 
 ## Logo usage

@@ -1,0 +1,169 @@
+/*
+ * JollyMarket design tokens: the only place raw colors, radii, shadows and type sizes live.
+ * `npm run check:tokens` fails on any raw value outside this file. See docs/brand.md.
+ *
+ * Two color families that never mix:
+ * - Brand: ink, cream, paper, gold, deep cranberry, logo evergreen. Chrome, text, decoration.
+ * - Data: market-yes / market-no, delta-up / delta-down. Only prices, probability bars, deltas and Yes/No.
+ *   Data colors never change with the season.
+ */
+:root {
+  /* Brand palette (light, "cream filling"). */
+  --brand-ink: #1c1715;
+  --brand-ink-2: #655e58; /* secondary ink: 5.75:1 on cream, 5.41:1 on paper-2 */
+  --brand-cream: #f7f3ea;
+  --brand-paper: #fffdf8;
+  --brand-paper-2: #f1ece1;
+  --brand-line: #e6ded1;
+  --brand-gold: #d4a02a; /* ornament and fills only: 2.1:1 on cream, never text */
+  --brand-gold-ink: #8a6514; /* gold for text and focus rings: 4.8:1 on cream */
+  --brand-cranberry: #7a2530; /* deep cranberry: errors and destructive actions, distinct from market-no */
+  --brand-evergreen: #244b32; /* the logo's tree; the logo is the only place it appears */
+
+  /* Data palette. */
+  --data-yes: #2e5e3e;
+  --data-yes-soft: #e3ede4;
+  --data-no: #a63a35;
+  --data-no-soft: #f5e3e1;
+  --data-on: #ffffff;
+  --data-series-3: #6b8fb5;
+  --data-series-4: #9a7cc4;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Brand palette (dark, "cookie"). */
+    --brand-ink: #f3eee4;
+    --brand-ink-2: #a39a90;
+    --brand-cream: #15110f;
+    --brand-paper: #1f1a18;
+    --brand-paper-2: #29221f;
+    --brand-line: #2e2724;
+    --brand-gold: #e0b24a;
+    --brand-gold-ink: #e0b24a;
+    --brand-cranberry: #e0939a;
+
+    --data-yes: #5fa673;
+    --data-yes-soft: #1f2e23;
+    --data-no: #d56a63;
+    --data-no-soft: #36201e;
+    --data-on: #15110f;
+    --data-series-3: #8fb0d4;
+    --data-series-4: #b9a1df;
+
+    color-scheme: dark;
+  }
+}
+
+/*
+ * Roles: what components use. The cookie "band" is the inverted layer (dark on cream, cream on dark).
+ */
+:root {
+  --bg: var(--brand-cream);
+  --surface: var(--brand-paper);
+  --surface-2: var(--brand-paper-2);
+  --ink: var(--brand-ink);
+  --muted: var(--brand-ink-2);
+  --line: var(--brand-line);
+  --gold: var(--brand-gold);
+  --gold-ink: var(--brand-gold-ink);
+  --cranberry-deep: var(--brand-cranberry);
+  --evergreen: var(--brand-evergreen);
+  --band: var(--brand-ink);
+  --on-band: var(--brand-cream);
+  --focus: var(--brand-gold-ink);
+  --scrim: color-mix(in srgb, var(--brand-ink) 40%, transparent);
+
+  --market-yes: var(--data-yes);
+  --market-yes-soft: var(--data-yes-soft);
+  --on-market-yes: var(--data-on);
+  --market-no: var(--data-no);
+  --market-no-soft: var(--data-no-soft);
+  --on-market-no: var(--data-on);
+  --delta-up: var(--data-yes);
+  --delta-down: var(--data-no);
+  /* Multi-outcome chart series: yes, no, then neutrals that read as "another outcome". */
+  --series-1: var(--data-yes);
+  --series-2: var(--data-no);
+  --series-3: var(--data-series-3);
+  --series-4: var(--data-series-4);
+  --series-5: var(--brand-gold);
+  --series-6: var(--brand-ink-2);
+}
+
+/*
+ * Seasonal garnish. Delete this block (and <SeasonalBand />) in January; nothing else depends on it.
+ */
+:root {
+  --seasonal-1: var(--brand-gold);
+  --seasonal-2: var(--brand-cranberry);
+}
+
+/* Tailwind's defaults are reset so only these tokens generate utilities. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-*: initial;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-cranberry-deep: var(--cranberry-deep);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --color-scrim: var(--scrim);
+  --color-market-yes: var(--market-yes);
+  --color-market-yes-soft: var(--market-yes-soft);
+  --color-on-market-yes: var(--on-market-yes);
+  --color-market-no: var(--market-no);
+  --color-market-no-soft: var(--market-no-soft);
+  --color-on-market-no: var(--on-market-no);
+  --color-delta-up: var(--delta-up);
+  --color-delta-down: var(--delta-down);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+@theme {
+  /* One radius per role. `rounded-full` (avatars, dots, bars) is the only other shape. */
+  --radius-chip: 0.5rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+
+  /* Cards are flat. Only floating layers (menus, dialogs, toasts) cast a shadow. */
+  --shadow-pop: 0 12px 32px -12px color-mix(in srgb, var(--brand-ink) 35%, transparent);
+
+  /* Six display/body steps, plus the label and caption steps for UI chrome. */
+  --text-display-1: clamp(2.75rem, 1.75rem + 2.6vw, 4.5rem);
+  --text-display-1--line-height: 1.02;
+  --text-display-1--letter-spacing: -0.025em;
+  --text-display-2: clamp(2rem, 1.5rem + 1.4vw, 3rem);
+  --text-display-2--line-height: 1.08;
+  --text-display-2--letter-spacing: -0.02em;
+  --text-display-3: 1.5rem;
+  --text-display-3--line-height: 1.2;
+  --text-display-3--letter-spacing: -0.01em;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.55;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.4;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.45;
+}

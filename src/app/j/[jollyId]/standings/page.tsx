@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Movement, Sparkline } from "@/components/sparkline";
 import { TrackOnMount } from "@/components/track";
-import { buttonClass } from "@/components/ui";
+import { Shard } from "@/components/shard";
+import { ReturnPct } from "@/components/standings-row";
+import { buttonClass, Card, EmptyState } from "@/components/ui";
 import { formatTokens } from "@/lib/format";
 import { identityName } from "@/lib/identity";
 import { loadJollyShell } from "@/lib/jolly-shell";
@@ -14,7 +16,6 @@ export const metadata: Metadata = { title: "Standings" };
 const PERIODS = { "24h": 86_400_000, "7d": 7 * 86_400_000 } as const;
 type Period = keyof typeof PERIODS;
 
-const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
 const who = (s: Pick<Standing, "displayName" | "username">) => identityName(s);
 
 export default async function StandingsPage({ params, searchParams }: PageProps<"/j/[jollyId]/standings">) {
@@ -37,18 +38,18 @@ export default async function StandingsPage({ params, searchParams }: PageProps<
       <TrackOnMount name="standings_viewed" props={{ period, members: standings.length }} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Standings</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="heading text-display-2">Standings</h1>
+          <p className="mt-1 text-small text-muted">
             Net worth is cash plus open positions at today&apos;s prices. Everyone started with {formatTokens(history.startingBalance)}.
           </p>
         </div>
-        <nav className="flex rounded-xl bg-surface-2 p-1 text-sm" aria-label="Movement period">
+        <nav className="flex rounded-control bg-surface-2 p-1 text-small" aria-label="Movement period">
           {(Object.keys(PERIODS) as Period[]).map((p) => (
             <Link
               key={p}
               href={`?period=${p}`}
               aria-current={p === period ? "page" : undefined}
-              className={`rounded-lg px-3 py-1 font-medium ${p === period ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
+              className={`rounded-chip px-3 py-1 font-medium ${p === period ? "bg-surface text-ink" : "text-muted"}`}
             >
               Moves · {p}
             </Link>
@@ -57,14 +58,14 @@ export default async function StandingsPage({ params, searchParams }: PageProps<
       </header>
 
       {me && standings.length > 1 ? (
-        <section className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-line bg-surface p-5">
+        <Card as="section" className="flex flex-wrap items-center gap-x-8 gap-y-3 p-5">
           <div className="flex items-baseline gap-2">
-            <span className="num font-display text-5xl font-semibold">#{me.rank}</span>
-            <span className="text-sm text-muted">of {standings.length}</span>
+            <span className="num-display text-display-2">#{me.rank}</span>
+            <span className="text-small text-muted">of {standings.length}</span>
           </div>
-          <div className="text-sm">
-            <p className="num text-lg font-semibold">
-              {formatTokens(me.netWorth)} <span className={me.returnPct >= 0 ? "text-pine" : "text-cranberry"}>{pct(me.returnPct)}</span>
+          <div className="text-small">
+            <p className="num text-title font-semibold">
+              {formatTokens(me.netWorth)} <ReturnPct value={me.returnPct} />
             </p>
             <p className="text-muted">
               {gap
@@ -75,26 +76,29 @@ export default async function StandingsPage({ params, searchParams }: PageProps<
             </p>
           </div>
           {movement[me.userId] !== undefined ? (
-            <div className="flex items-center gap-2 text-sm text-muted">
+            <div className="flex items-center gap-2 text-small text-muted">
               <Movement delta={movement[me.userId]} /> since {period === "24h" ? "yesterday" : "last week"}
             </div>
           ) : null}
           <div className="ml-auto">
             <Sparkline values={series[me.userId] ?? []} width={160} height={40} label="Your net worth, last two weeks" />
           </div>
-        </section>
+        </Card>
       ) : null}
 
       {standings.length < 2 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-12 text-center">
-          <p className="font-display text-xl font-semibold">Standings need rivals</p>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-muted">Once friends join and start trading, this is where you find out who really knows the group.</p>
-          {shell.role === "owner" ? (
-            <Link href={`/j/${jollyId}/members`} className={buttonClass("primary", "mt-5")}>
-              Invite people
-            </Link>
-          ) : null}
-        </div>
+        <EmptyState
+          title="Standings need rivals"
+          action={
+            shell.role === "owner" ? (
+              <Link href={`/j/${jollyId}/members`} className={buttonClass("primary")}>
+                Invite people
+              </Link>
+            ) : undefined
+          }
+        >
+          Once friends join and start trading, this is where you find out who really knows the group.
+        </EmptyState>
       ) : (
         <>
           {podium.length ? (
@@ -102,19 +106,22 @@ export default async function StandingsPage({ params, searchParams }: PageProps<
               {podium.map((s) => (
                 <li
                   key={s.userId}
-                  className={`rounded-2xl border p-4 ${s.rank === 1 ? "border-gold/50 bg-gold/10" : "border-line bg-surface"} ${s.userId === shell.userId ? "ring-2 ring-ink/10" : ""}`}
+                  className={`rounded-card border p-4 ${s.rank === 1 ? "border-gold/50 bg-gold/10" : "border-line bg-surface"} ${s.userId === shell.userId ? "ring-2 ring-ink/10" : ""}`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={`num font-display text-2xl font-semibold ${s.rank === 1 ? "text-gold" : ""}`}>{s.rank === 1 ? "✦ 1" : s.rank}</span>
+                    <span className="num-display flex items-center gap-1.5 text-display-3">
+                      {s.rank === 1 ? <Shard className="h-4 w-5" /> : null}
+                      {s.rank}
+                    </span>
                     <Movement delta={movement[s.userId]} />
                   </div>
                   <p className="mt-2 truncate font-semibold">
                     {who(s)}
-                    {s.userId === shell.userId ? <span className="ml-1 text-xs font-normal text-muted">you</span> : null}
+                    {s.userId === shell.userId ? <span className="ml-1 text-caption font-normal text-muted">you</span> : null}
                   </p>
                   <div className="mt-1 flex items-end justify-between gap-2">
-                    <p className="num text-sm">
-                      {formatTokens(s.netWorth)} <span className={s.returnPct >= 0 ? "text-pine" : "text-cranberry"}>{pct(s.returnPct)}</span>
+                    <p className="num text-small">
+                      {formatTokens(s.netWorth)} <ReturnPct value={s.returnPct} />
                     </p>
                     <Sparkline values={series[s.userId] ?? []} />
                   </div>
@@ -123,9 +130,9 @@ export default async function StandingsPage({ params, searchParams }: PageProps<
             </ol>
           ) : null}
 
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface">
-            <table className="w-full text-sm">
-              <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+          <Card className="overflow-hidden">
+            <table className="w-full text-small">
+              <thead className="border-b border-line text-left text-label text-muted">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">#</th>
                   <th className="px-2 py-2.5 font-medium">Member</th>
@@ -146,14 +153,14 @@ export default async function StandingsPage({ params, searchParams }: PageProps<
                       <td className="px-4 py-3">
                         <span className="num font-semibold">{s.rank}</span> <Movement delta={movement[s.userId]} />
                       </td>
-                      <td className="max-w-[10rem] truncate px-2 py-3 font-medium">
+                      <td className="max-w-40 truncate px-2 py-3 font-medium">
                         {who(s)}
-                        {s.userId === shell.userId ? <span className="ml-1 text-xs font-normal text-muted">you</span> : null}
-                        {s.userId === shell.jolly.creatorId ? <span className="ml-1 text-xs font-normal text-muted">creator</span> : null}
+                        {s.userId === shell.userId ? <span className="ml-1 text-caption font-normal text-muted">you</span> : null}
+                        {s.userId === shell.jolly.creatorId ? <span className="ml-1 text-caption font-normal text-muted">creator</span> : null}
                       </td>
                       <td className="num px-2 py-3 text-right">
                         <span className="font-semibold">{formatTokens(s.netWorth)}</span>
-                        <span className={`ml-2 text-xs ${s.returnPct >= 0 ? "text-pine" : "text-cranberry"}`}>{pct(s.returnPct)}</span>
+                        <ReturnPct value={s.returnPct} className="ml-2 text-caption" />
                       </td>
                       <td className="num hidden px-2 py-3 text-right text-muted sm:table-cell">{formatTokens(s.cash)}</td>
                       <td className="num hidden px-2 py-3 text-right text-muted sm:table-cell">{formatTokens(s.positionsValue)}</td>
@@ -166,8 +173,8 @@ export default async function StandingsPage({ params, searchParams }: PageProps<
                 })}
               </tbody>
             </table>
-          </div>
-          <p className="text-xs text-muted">
+          </Card>
+          <p className="text-caption text-muted">
             Trend covers the last two weeks. Calls count resolved markets someone traded, and how many they finished holding the winner.
           </p>
         </>

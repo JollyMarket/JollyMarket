@@ -4,7 +4,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LmsrError, quoteBuy, quoteSell, type Quote } from "@shared/lmsr";
-import { Alert } from "@/components/ui";
+import { Alert, buttonClass } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { formatChance, formatPrice, formatShares, formatTokens } from "@/lib/format";
 import { isTradable, type Market, type Outcome } from "@/lib/board";
@@ -102,15 +102,15 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
 
   if (!tradable) {
     return (
-      <div className="rounded-2xl border border-line bg-surface-2 p-4 text-sm text-muted">
+      <div className="rounded-card border border-line bg-surface-2 p-4 text-small text-muted">
         {market.status === "open" ? "Trading has closed. Waiting for the resolution." : "This market is settled."}
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex gap-4 border-b border-line text-sm font-semibold" role="group" aria-label="Buy or sell">
+    <div className="rounded-card border border-line bg-surface p-4">
+      <div className="flex gap-4 border-b border-line text-small font-semibold" role="group" aria-label="Buy or sell">
         {(["buy", "sell"] as const).map((s) => (
           <button
             key={s}
@@ -131,7 +131,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
       <div className={`mt-4 grid gap-2 ${binary ? "grid-cols-2" : "grid-cols-1"}`} role="radiogroup" aria-label="Outcome">
         {outcomes.map((o, i) => {
           const selected = i === idx;
-          const tone = binary && i === 1 ? "cranberry" : "pine";
+          const no = binary && i === 1;
           return (
             <button
               key={o.id}
@@ -139,14 +139,14 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
               role="radio"
               aria-checked={selected}
               onClick={() => setIdx(i)}
-              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+              className={`flex min-h-11 items-center justify-between rounded-control px-3 text-small font-semibold transition-colors ${
                 selected
-                  ? tone === "pine"
-                    ? "bg-pine text-on-pine"
-                    : "bg-cranberry text-on-cranberry"
-                  : tone === "pine"
-                    ? "bg-pine-soft text-pine"
-                    : "bg-cranberry-soft text-cranberry"
+                  ? no
+                    ? "bg-market-no text-on-market-no"
+                    : "bg-market-yes text-on-market-yes"
+                  : no
+                    ? "bg-market-no-soft text-market-no"
+                    : "bg-market-yes-soft text-market-yes"
               }`}
             >
               <span className="truncate">{o.label}</span>
@@ -156,7 +156,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
         })}
       </div>
 
-      <label className="mt-4 block text-sm">
+      <label className="mt-4 block text-small">
         <span className="flex justify-between font-medium">
           {side === "buy" ? "Amount (tokens)" : "Shares to sell"}
           <span className="num font-normal text-muted">
@@ -168,7 +168,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
           value={input}
           onChange={(e) => setInput(e.target.value.replace(/[^\d.]/g, ""))}
           placeholder="0"
-          className="num mt-1.5 w-full rounded-xl border border-line bg-bg px-3.5 py-3 text-right text-2xl font-semibold outline-none focus:border-gold"
+          className="num mt-1.5 w-full rounded-control border border-line bg-bg px-3.5 py-3 text-right text-display-3 font-semibold focus:border-ink"
         />
       </label>
       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -178,7 +178,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
                 key={n}
                 type="button"
                 onClick={() => setInput(String(Math.min(balance, (Number(input) || 0) + n).toFixed(2)).replace(/\.00$/, ""))}
-                className="num rounded-lg border border-line px-2.5 py-1 text-xs font-semibold hover:bg-surface-2"
+                className="num min-h-11 rounded-chip border border-line px-3 text-caption font-semibold hover:bg-surface-2 sm:min-h-8"
               >
                 +{n}
               </button>
@@ -187,14 +187,14 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
         <button
           type="button"
           onClick={() => setInput(side === "buy" ? String(Math.floor(balance * 100) / 100) : String(held[idx]))}
-          className="rounded-lg border border-line px-2.5 py-1 text-xs font-semibold hover:bg-surface-2"
+          className="min-h-11 rounded-chip border border-line px-3 text-caption font-semibold hover:bg-surface-2 sm:min-h-8"
         >
           Max
         </button>
       </div>
 
       {quote ? (
-        <dl className="mt-4 space-y-1.5 text-sm">
+        <dl className="mt-4 space-y-1.5 text-small">
           <Row label={side === "buy" ? "Shares" : "You receive"} value={side === "buy" ? formatShares(quote.shares) : `${formatTokens(quote.tokens)} tokens`} />
           <Row label="Avg price" value={formatPrice(quote.avgPrice)} />
           {side === "buy" ? (
@@ -207,7 +207,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
           <Row label={`${outcomes[idx].label} after`} value={`${formatChance(quote.pricesBefore[idx])} → ${formatChance(quote.pricesAfter[idx])}`} />
         </dl>
       ) : null}
-      {problem ? <p className="mt-3 text-sm text-cranberry">{problem}</p> : null}
+      {problem ? <p className="mt-3 text-small text-cranberry-deep">{problem}</p> : null}
       {error ? (
         <div className="mt-3">
           <Alert>{error}</Alert>
@@ -223,13 +223,11 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
         type="button"
         disabled={!quote || busy}
         onClick={submit}
-        className={`mt-4 w-full rounded-xl py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-          binary && idx === 1 ? "bg-cranberry text-on-cranberry" : "bg-pine text-on-pine"
-        }`}
+        className={buttonClass(binary && idx === 1 ? "no" : "yes", { size: "lg", className: "mt-4 w-full" })}
       >
         {busy ? "Placing…" : `${side === "buy" ? "Buy" : "Sell"} ${outcomes[idx].label}`}
       </button>
-      <p className="mt-2 text-center text-[11px] text-muted">Each winning share pays 1 token. Prices move as people trade.</p>
+      <p className="mt-2 text-center text-caption text-muted">Each winning share pays 1 token. Prices move as people trade.</p>
     </div>
   );
 }
@@ -238,7 +236,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-muted">{label}</dt>
-      <dd className={`num ${strong ? "font-semibold text-pine" : ""}`}>{value}</dd>
+      <dd className={`num ${strong ? "font-semibold text-delta-up" : ""}`}>{value}</dd>
     </div>
   );
 }

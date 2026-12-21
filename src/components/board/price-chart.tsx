@@ -4,7 +4,7 @@ import { priceHistory } from "@shared/lmsr";
 import { formatChance } from "@/lib/format";
 import type { Outcome, Trade } from "@/lib/board";
 
-const SERIES = ["var(--pine)", "var(--cranberry)", "var(--gold)", "#6b8fb5", "#9a7cc4", "var(--muted)"];
+const SERIES = [1, 2, 3, 4, 5, 6].map((n) => `var(--series-${n})`);
 const W = 640;
 const H = 200;
 const PAD = { l: 8, r: 40, t: 10, b: 18 };
@@ -60,7 +60,7 @@ export function PriceChart({ outcomes, b, trades, start, now: clock }: { outcome
           <circle key={i} cx={x(now)} cy={y(last[i])} r="3.5" fill={SERIES[i % SERIES.length]} />
         ))}
       </svg>
-      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted">
         {shown.map((i) => (
           <span key={i} className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ background: SERIES[i % SERIES.length] }} aria-hidden />

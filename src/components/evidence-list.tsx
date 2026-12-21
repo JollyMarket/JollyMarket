@@ -43,14 +43,14 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
       {items.map((e) => {
         const url = urls[e.storage_path];
         return (
-          <li key={e.id} className="overflow-hidden rounded-xl border border-line bg-surface">
+          <li key={e.id} className="overflow-hidden rounded-control border border-line bg-surface">
             {e.content_type.startsWith("image/") && url ? (
               <a href={url} target="_blank" rel="noopener noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element -- signed private URL, not optimizable */}
                 <img src={url} alt={e.file_name} className="h-36 w-full object-cover" />
               </a>
             ) : null}
-            <div className="p-3 text-xs">
+            <div className="p-3 text-caption">
               {url ? (
                 <a href={url} target="_blank" rel="noopener noreferrer" className="block truncate font-semibold text-ink underline">
                   {e.file_name}
@@ -62,7 +62,7 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
                 Uploaded <time dateTime={e.created_at}>{new Date(e.created_at).toISOString().replace("T", " ").slice(0, 19)} UTC</time> ·{" "}
                 {(e.size_bytes / 1024).toFixed(0)} KB
               </p>
-              <p className="mt-0.5 truncate font-mono text-[10px] text-muted" title={`SHA-256 ${e.sha256}`}>
+              <p className="mt-0.5 truncate font-mono text-caption text-muted" title={`SHA-256 ${e.sha256}`}>
                 sha256 {e.sha256}
               </p>
             </div>

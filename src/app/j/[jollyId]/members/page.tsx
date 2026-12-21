@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui";
+import { Avatar, Card, Pill } from "@/components/ui";
 import { formatTokens } from "@/lib/format";
 import { identityName } from "@/lib/identity";
 import { loadJollyShell } from "@/lib/jolly-shell";
@@ -58,41 +58,36 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
   }));
 
   return (
-    <div className={isOwner ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]" : "mx-auto max-w-3xl"}>
+    <div className={isOwner ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,calc(var(--spacing)*112))]" : "mx-auto max-w-3xl"}>
       <section aria-labelledby="members-heading">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 id="members-heading" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 id="members-heading" className="heading text-display-2">
             Members
           </h1>
-          <p className="num text-sm text-muted">
+          <p className="num text-small text-muted">
             {members.length} / {shell.jolly.memberCap}
           </p>
         </div>
         <Card className="mt-4 overflow-hidden">
-          <div className="flex justify-between border-b border-line px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted sm:px-5">
+          <div className="flex justify-between border-b border-line px-4 py-2 text-label font-medium text-muted sm:px-5">
             <span>Member</span>
             <span>Balance</span>
           </div>
           <ul className="divide-y divide-line">
             {members.map((m) => (
               <li key={m.userId} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <span
-                  aria-hidden
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-semibold uppercase"
-                >
-                  {m.name.slice(0, 1)}
-                </span>
+                <Avatar name={m.name} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <span className="truncate font-semibold">{m.name}</span>
-                    {m.userId === shell.userId ? <span className="text-xs text-muted">(you)</span> : null}
+                    {m.userId === shell.userId ? <span className="text-caption text-muted">(you)</span> : null}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {m.role === "owner" ? (
-                      <span className="rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-xs font-medium">Creator</span>
+                      <Pill tone="gold">Creator</Pill>
                     ) : null}
                     {m.isCreator || m.grant ? (
-                      <span className="rounded-full bg-pine-soft px-2 py-0.5 text-xs font-medium text-pine">
+                      <Pill>
                         {m.isCreator || !m.grant?.expiresAt ? (
                           "Market maker"
                         ) : (
@@ -100,21 +95,16 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
                             Market maker until <LocalDate iso={m.grant.expiresAt} />
                           </>
                         )}
-                      </span>
+                      </Pill>
                     ) : null}
                   </div>
                 </div>
-                <span className="num shrink-0 text-right font-semibold">
-                  <span className="text-gold" aria-hidden>
-                    ✦{" "}
-                  </span>
-                  {formatTokens(m.balance)}
-                </span>
+                <span className="num shrink-0 text-right font-semibold">{formatTokens(m.balance)}</span>
               </li>
             ))}
           </ul>
         </Card>
-        <p className="mt-3 text-xs text-muted">Balances are cash on hand; open positions aren&apos;t counted until markets settle.</p>
+        <p className="mt-3 text-caption text-muted">Balances are cash on hand; open positions aren&apos;t counted until markets settle.</p>
       </section>
 
       {isOwner ? (

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, EmptyState } from "@/components/ui";
 import {
   boardReducer,
   boardStandings,
@@ -179,30 +179,30 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
   const me$ = state.members[me.userId];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
+    <div className="grid gap-8 lg:grid-cols-[1fr_calc(var(--spacing)*72)]">
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-3xl font-semibold tracking-tight">{jollyName}</h1>
-            {jollyDescription ? <p className="mt-1 max-w-2xl text-sm text-muted">{jollyDescription}</p> : null}
+            <h1 className="heading text-display-2">{jollyName}</h1>
+            {jollyDescription ? <p className="mt-1 max-w-2xl text-small text-muted">{jollyDescription}</p> : null}
           </div>
-          <span className="flex items-center gap-1.5 text-xs text-muted" title={live ? "Live updates on" : "Connecting…"}>
-            <span className={`h-2 w-2 rounded-full ${live ? "bg-pine" : "bg-line"}`} aria-hidden />
+          <span className="flex items-center gap-1.5 text-caption text-muted" title={live ? "Live updates on" : "Connecting…"}>
+            <span className={`h-2 w-2 rounded-full ${live ? "bg-gold" : "bg-line"}`} aria-hidden />
             {live ? "Live" : "Connecting"}
           </span>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl bg-surface-2 p-1 text-sm" role="group" aria-label="Filter markets">
+          <div className="flex rounded-control bg-surface-2 p-1 text-small" role="group" aria-label="Filter markets">
             {(["open", "resolved", "all"] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
-                className={`rounded-lg px-3 py-1 font-medium capitalize ${filter === f ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
+                className={`rounded-chip px-3 py-1 font-medium capitalize ${filter === f ? "bg-surface text-ink" : "text-muted"}`}
               >
-                {f === "resolved" ? "Settled" : f} <span className="num text-xs text-muted">{counts[f]}</span>
+                {f === "resolved" ? "Settled" : f} <span className="num text-caption text-muted">{counts[f]}</span>
               </button>
             ))}
           </div>
@@ -213,7 +213,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
             id="market-sort"
             value={sort}
             onChange={(e) => setSort(e.target.value as Sort)}
-            className="rounded-xl border border-line bg-surface px-3 py-1.5 text-sm"
+            className="rounded-control border border-line bg-surface px-3 py-1.5 text-small"
           >
             <option value="newest">Newest</option>
             <option value="volume">Most traded</option>
@@ -225,7 +225,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search markets"
             aria-label="Search markets"
-            className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm sm:max-w-xs"
+            className="min-w-0 flex-1 rounded-control border border-line bg-surface px-3 py-1.5 text-small sm:max-w-xs"
           />
         </div>
 
@@ -236,7 +236,9 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
             ))}
           </div>
         ) : (
-          <EmptyState filter={filter} hasAny={counts.all > 0} jollyId={jollyId} isMarketMaker={me.isMarketMaker} />
+          <div className="mt-6">
+            <NoMarkets filter={filter} hasAny={counts.all > 0} jollyId={jollyId} isMarketMaker={me.isMarketMaker} />
+          </div>
         )}
       </section>
 
@@ -283,8 +285,8 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
       {rankToast ? (
         <div
           role="status"
-          className={`fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg ${
-            rankToast.up ? "bg-pine text-on-pine" : "bg-ink text-bg"
+          className={`fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full px-5 py-2.5 text-small font-semibold shadow-pop ${
+            rankToast.up ? "bg-delta-up text-on-market-yes" : "bg-ink text-bg"
           }`}
         >
           {rankToast.up ? "▲" : "▼"} {rankToast.text}
@@ -309,23 +311,24 @@ function selectMarkets(state: BoardState, filter: Filter, sort: Sort, query: str
   });
 }
 
-function EmptyState({ filter, hasAny, jollyId, isMarketMaker }: { filter: Filter; hasAny: boolean; jollyId: string; isMarketMaker: boolean }) {
+function NoMarkets({ filter, hasAny, jollyId, isMarketMaker }: { filter: Filter; hasAny: boolean; jollyId: string; isMarketMaker: boolean }) {
   return (
-    <div className="mt-6 rounded-2xl border border-dashed border-line bg-surface px-6 py-12 text-center">
-      <p className="font-display text-xl font-semibold">{hasAny ? `No ${filter === "resolved" ? "settled" : filter} markets` : "No markets yet"}</p>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
-        {hasAny
-          ? "Try another filter."
-          : isMarketMaker
-            ? "Ask the first question. Anything your group argues about makes a good market."
-            : "The Jolly's market makers haven't asked anything yet. Nudge them."}
-      </p>
-      {!hasAny && isMarketMaker ? (
-        <Link href={`/j/${jollyId}/new`} className={buttonClass("primary", "mt-5")}>
-          Create a market
-        </Link>
-      ) : null}
-    </div>
+    <EmptyState
+      title={hasAny ? `No ${filter === "resolved" ? "settled" : filter} markets` : "No markets yet"}
+      action={
+        !hasAny && isMarketMaker ? (
+          <Link href={`/j/${jollyId}/new`} className={buttonClass("primary")}>
+            Create a market
+          </Link>
+        ) : undefined
+      }
+    >
+      {hasAny
+        ? "Try another filter."
+        : isMarketMaker
+          ? "Ask the first question. Anything your group argues about makes a good market."
+          : "The Jolly's market makers haven't asked anything yet. Nudge them."}
+    </EmptyState>
   );
 }
 

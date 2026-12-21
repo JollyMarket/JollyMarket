@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { BRAND_HEX } from "@/lib/brand-colors";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -27,8 +28,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f3ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#15110f" },
+    { media: "(prefers-color-scheme: light)", color: BRAND_HEX.light["--brand-cream"] },
+    { media: "(prefers-color-scheme: dark)", color: BRAND_HEX.dark["--brand-cream"] },
   ],
 };
 

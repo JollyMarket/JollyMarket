@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EvidenceList, type Evidence } from "@/components/evidence-list";
 import { Markdown } from "@/components/markdown";
+import { Pill } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { formatChance, formatRelative, formatShares, formatTokens } from "@/lib/format";
@@ -135,7 +136,7 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
     .filter((r) => r.shares > 0.005);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 sm:items-start sm:p-6 sm:pt-[6vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-scrim sm:items-start sm:p-6 sm:pt-[6vh]" onMouseDown={onClose}>
       <div
         ref={ref}
         role="dialog"
@@ -143,31 +144,36 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
         aria-labelledby="market-title"
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex w-full flex-col overflow-y-auto bg-bg outline-none sm:max-h-[88vh] sm:max-w-5xl sm:rounded-3xl sm:border sm:border-line sm:shadow-2xl"
+        className="flex w-full flex-col overflow-y-auto bg-bg outline-none sm:max-h-[88vh] sm:max-w-5xl sm:rounded-card sm:border sm:border-line sm:shadow-pop"
       >
         <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-line bg-bg/95 px-5 py-4 backdrop-blur sm:px-6">
           <div className="min-w-0 flex-1">
-            <h2 id="market-title" className="font-display text-xl font-semibold leading-snug sm:text-2xl">
+            <h2 id="market-title" className="heading text-title leading-snug sm:text-display-3">
               {market.title}
             </h2>
-            <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
-              <span className="num">{formatTokens(marketVolume(state, market.id))} vol</span>
+            <p className="mt-1 flex flex-wrap gap-x-3 text-caption text-muted">
+              <span className="num">{formatTokens(marketVolume(state, market.id))} tokens traded</span>
               <span>by {name(market.creator_id)}</span>
               <span>opened {formatRelative(market.created_at, now)}</span>
               {market.close_time && market.status === "open" ? <span>closes {formatRelative(market.close_time, now)}</span> : null}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-xl leading-none text-muted hover:bg-surface-2">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-display-3 leading-none text-muted hover:bg-surface-2">
             ×
           </button>
         </header>
 
-        <div className="grid gap-6 px-5 py-5 sm:px-6 lg:grid-cols-[1fr_20rem]">
+        <div className="grid gap-6 px-5 py-5 sm:px-6 lg:grid-cols-[1fr_calc(var(--spacing)*80)]">
           <div className="min-w-0 space-y-6">
             {resolution && winner ? (
-              <section className="rounded-2xl border border-pine/30 bg-pine-soft p-4">
-                <p className="font-semibold text-pine">
-                  ✓ Resolved {winner.label} · {formatRelative(resolution.resolved_at, now)} by {name(resolution.resolved_by)}
+              <section className="rounded-card border border-line bg-surface p-4">
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  <Pill tone={outs.length === 2 && winner.position === 1 ? "no" : "yes"} className="text-small">
+                    <span aria-hidden>✓</span> Resolved {winner.label}
+                  </Pill>
+                  <span className="text-small font-normal text-muted">
+                    {formatRelative(resolution.resolved_at, now)} by {name(resolution.resolved_by)}
+                  </span>
                 </p>
                 {resolution.writeup_md ? (
                   <div className="mt-3">
@@ -175,26 +181,26 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
                   </div>
                 ) : null}
                 {payouts.length ? (
-                  <p className="mt-3 text-sm">
+                  <p className="mt-3 text-small">
                     <span className="font-semibold">Paid out:</span>{" "}
                     {payouts.map((p, i) => (
                       <span key={p.userId}>
                         {i ? " · " : ""}
-                        {name(p.userId)} <span className="num font-semibold text-pine">+{formatTokens(p.amount)}</span>
+                        {name(p.userId)} <span className="num font-semibold text-delta-up">+{formatTokens(p.amount)}</span>
                       </span>
                     ))}
                   </p>
                 ) : null}
                 {evidence.length ? (
                   <div className="mt-4">
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Evidence</h3>
+                    <h3 className="mb-2 text-label font-semibold text-muted">Evidence</h3>
                     <EvidenceList items={evidence} />
                   </div>
                 ) : null}
               </section>
             ) : null}
             {market.status === "cancelled" ? (
-              <section className="rounded-2xl border border-line bg-surface-2 p-4 text-sm">
+              <section className="rounded-card border border-line bg-surface-2 p-4 text-small">
                 <p className="font-semibold">Cancelled — everyone&apos;s net cost was refunded.</p>
                 {market.cancel_reason ? <p className="mt-1 text-muted">{market.cancel_reason}</p> : null}
               </section>
@@ -204,13 +210,13 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
               <div className="flex items-baseline gap-3">
                 {winner ? (
                   <>
-                    <span className="font-display text-4xl font-semibold">{winner.label}</span>
-                    <span className="text-sm text-muted">won · chart shows trading until settlement</span>
+                    <span className="heading text-display-2">{winner.label}</span>
+                    <span className="text-small text-muted">won · chart shows trading until settlement</span>
                   </>
                 ) : (
                   <>
-                    <span className="num font-display text-4xl font-semibold">{formatChance(outs.length === 2 ? ps[0] : ps[lead])}</span>
-                    <span className="text-sm text-muted">{outs.length === 2 ? `chance of ${outs[0]?.label}` : `${outs[lead]?.label} leads`}</span>
+                    <span className="num text-display-2 font-semibold">{formatChance(outs.length === 2 ? ps[0] : ps[lead])}</span>
+                    <span className="text-small text-muted">{outs.length === 2 ? `chance of ${outs[0]?.label}` : `${outs[lead]?.label} leads`}</span>
                   </>
                 )}
               </div>
@@ -221,10 +227,10 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
 
             {outs.length > 2 ? (
               <section>
-                <h3 className="text-sm font-semibold">Outcomes</h3>
-                <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
+                <h3 className="text-small font-semibold">Outcomes</h3>
+                <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-surface">
                   {outs.map((o, i) => (
-                    <li key={o.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                    <li key={o.id} className="flex items-center gap-3 px-4 py-2.5 text-small">
                       <span className="flex-1">{o.label}</span>
                       <span className="num font-semibold">{formatChance(ps[i])}</span>
                     </li>
@@ -235,13 +241,13 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
 
             {market.status === "open" && holders.some((h) => h.rows.length) ? (
               <section>
-                <h3 className="text-sm font-semibold">Who&apos;s holding</h3>
+                <h3 className="text-small font-semibold">Who&apos;s holding</h3>
                 <div className={`mt-2 grid gap-3 ${outs.length === 2 ? "sm:grid-cols-2" : ""}`}>
                   {holders
                     .filter((h) => h.rows.length)
                     .map((h) => (
-                      <div key={h.outcome.id} className="rounded-2xl border border-line bg-surface p-3 text-sm">
-                        <p className={`text-xs font-semibold uppercase tracking-wide ${outs.length === 2 && h.outcome.position === 1 ? "text-cranberry" : "text-pine"}`}>
+                      <div key={h.outcome.id} className="rounded-card border border-line bg-surface p-3 text-small">
+                        <p className={`text-label font-semibold ${outs.length === 2 && h.outcome.position === 1 ? "text-market-no" : "text-market-yes"}`}>
                           {h.outcome.label}
                         </p>
                         <ul className="mt-1.5 space-y-1">
@@ -260,33 +266,33 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
 
             {market.description ? (
               <section>
-                <h3 className="text-sm font-semibold">Rules</h3>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{market.description}</p>
+                <h3 className="text-small font-semibold">Rules</h3>
+                <p className="mt-1 whitespace-pre-wrap text-small text-muted">{market.description}</p>
               </section>
             ) : null}
 
             <section>
-              <h3 className="text-sm font-semibold">Activity</h3>
+              <h3 className="text-small font-semibold">Activity</h3>
               {trades.length ? (
-                <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
+                <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-surface">
                   {trades.slice(0, 30).map((t) => {
                     const o = state.outcomes[t.outcome_id];
                     return (
-                      <li key={t.id} className="flex items-center gap-2 px-4 py-2 text-sm">
+                      <li key={t.id} className="flex items-center gap-2 px-4 py-2 text-small">
                         <span className="min-w-0 flex-1 truncate">
                           <span className="font-medium">{name(t.user_id)}</span>{" "}
                           <span className="text-muted">{t.side === "buy" ? "bought" : "sold"}</span>{" "}
                           <span className="num">{formatShares(t.qty)}</span>{" "}
-                          <span className={o?.position === 1 && outs.length === 2 ? "text-cranberry" : "text-pine"}>{o?.label}</span>
+                          <span className={o?.position === 1 && outs.length === 2 ? "text-market-no" : "text-market-yes"}>{o?.label}</span>
                         </span>
                         <span className="num text-muted">{formatTokens(Math.abs(t.cost))}</span>
-                        <span className="w-20 text-right text-xs text-muted">{formatRelative(t.created_at, now)}</span>
+                        <span className="w-20 text-right text-caption text-muted">{formatRelative(t.created_at, now)}</span>
                       </li>
                     );
                   })}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm text-muted">No trades yet — you could set the first price.</p>
+                <p className="mt-2 text-small text-muted">No trades yet — you could set the first price.</p>
               )}
             </section>
           </div>
@@ -307,14 +313,14 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
             {canResolve && market.status === "open" ? (
               <Link
                 href={`/j/${jollyId}/m/${market.id}/resolve`}
-                className="block rounded-2xl border border-line bg-surface p-4 text-sm font-semibold hover:bg-surface-2"
+                className="block rounded-card border border-line bg-surface p-4 text-small font-semibold hover:bg-surface-2"
               >
                 Resolve or cancel this market →
-                <span className="mt-0.5 block text-xs font-normal text-muted">You can settle it as the {"Jolly's creator or the market's author"}.</span>
+                <span className="mt-0.5 block text-caption font-normal text-muted">You can settle it as the {"Jolly's creator or the market's author"}.</span>
               </Link>
             ) : null}
             {myPositions.length ? (
-              <section className="rounded-2xl border border-line bg-surface p-4 text-sm">
+              <section className="rounded-card border border-line bg-surface p-4 text-small">
                 <h3 className="font-semibold">Your position</h3>
                 <ul className="mt-2 space-y-1.5">
                   {myPositions.map((r) => (

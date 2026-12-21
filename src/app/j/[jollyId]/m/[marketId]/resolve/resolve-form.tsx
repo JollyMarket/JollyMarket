@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EvidenceList, type Evidence } from "@/components/evidence-list";
 import { Markdown } from "@/components/markdown";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button, Card, inputClass } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { formatChance } from "@/lib/format";
 import { track } from "@/lib/analytics";
@@ -135,12 +135,12 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
               role="radio"
               aria-checked={winner === o.id}
               onClick={() => setWinner(o.id)}
-              className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${
-                winner === o.id ? "border-pine bg-pine text-on-pine" : "border-line bg-surface hover:bg-surface-2"
+              className={`flex min-h-11 items-center justify-between rounded-control border px-4 py-3 text-left text-small font-semibold transition-colors ${
+                winner === o.id ? "border-ink bg-ink text-bg" : "border-line bg-surface hover:bg-surface-2"
               }`}
             >
               <span>{o.label}</span>
-              <span className={`num text-xs font-normal ${winner === o.id ? "" : "text-muted"}`}>market said {formatChance(o.price)}</span>
+              <span className={`num text-caption font-normal ${winner === o.id ? "" : "text-muted"}`}>market said {formatChance(o.price)}</span>
             </button>
           ))}
         </div>
@@ -149,14 +149,14 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
       <Card className="p-5">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Write-up</h2>
-          <div className="flex rounded-lg bg-surface-2 p-0.5 text-xs" role="group" aria-label="Editor mode">
+          <div className="flex rounded-chip bg-surface-2 p-0.5 text-caption" role="group" aria-label="Editor mode">
             {(["write", "preview"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 aria-pressed={tab === t}
                 onClick={() => setTab(t)}
-                className={`rounded-md px-2.5 py-1 font-medium capitalize ${tab === t ? "bg-surface shadow-sm" : "text-muted"}`}
+                className={`rounded-chip px-2.5 py-1 font-medium capitalize ${tab === t ? "bg-surface" : "text-muted"}`}
               >
                 {t}
               </button>
@@ -171,21 +171,21 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
             rows={8}
             placeholder={"Markdown welcome. What happened, how you know, links to sources.\n\n- **When:** …\n- **Source:** …"}
             aria-label="Write-up (markdown)"
-            className="mt-3 w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm outline-none focus:border-gold"
+            className="mt-3 w-full rounded-control border border-line bg-bg px-3.5 py-2.5 font-mono text-small focus:border-ink"
           />
         ) : (
-          <div className="mt-3 min-h-40 rounded-xl border border-line bg-bg px-3.5 py-2.5">
-            {writeup.trim() ? <Markdown>{writeup}</Markdown> : <p className="text-sm text-muted">Nothing to preview yet.</p>}
+          <div className="mt-3 min-h-40 rounded-control border border-line bg-bg px-3.5 py-2.5">
+            {writeup.trim() ? <Markdown>{writeup}</Markdown> : <p className="text-small text-muted">Nothing to preview yet.</p>}
           </div>
         )}
       </Card>
 
       <Card className="p-5">
         <h2 className="font-semibold">Evidence</h2>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-caption text-muted">
           Screenshots, photos, PDFs or text — up to 10 MB each. Files are private to this Jolly, timestamped on upload and fingerprinted (SHA-256).
         </p>
-        <label className={`mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line px-4 py-3 text-sm font-semibold hover:bg-surface-2 ${uploading ? "opacity-60" : ""}`}>
+        <label className={`mt-3 inline-flex cursor-pointer items-center gap-2 rounded-control border border-dashed border-line px-4 py-3 text-small font-semibold hover:bg-surface-2 ${uploading ? "opacity-60" : ""}`}>
           <input type="file" accept={ACCEPT} multiple className="sr-only" disabled={uploading} onChange={(e) => void upload(e.target.files)} />
           {uploading ? "Uploading…" : "+ Attach files"}
         </label>
@@ -197,14 +197,14 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
       {error ? <Alert>{error}</Alert> : null}
 
       <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <Button type="button" variant="yes" disabled={!winner || busy || uploading} onClick={resolve}>
+        <Button type="button" disabled={!winner || busy || uploading} onClick={resolve}>
           {busy ? "Settling…" : "Resolve and pay out"}
         </Button>
       </div>
 
-      <details className="rounded-2xl border border-line bg-surface p-5">
-        <summary className="cursor-pointer text-sm font-semibold text-cranberry">Cancel instead</summary>
-        <p className="mt-2 text-sm text-muted">
+      <details className="rounded-card border border-line bg-surface p-5">
+        <summary className="cursor-pointer text-small font-semibold text-cranberry-deep">Cancel instead</summary>
+        <p className="mt-2 text-small text-muted">
           If the question turned out ambiguous or can&apos;t be judged, cancel it. Everyone gets back what they put in, minus what they already took out.
         </p>
         <textarea
@@ -214,9 +214,9 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
           rows={2}
           placeholder="Reason (shown to everyone)"
           aria-label="Cancellation reason"
-          className="mt-3 w-full rounded-xl border border-line bg-bg px-3.5 py-2 text-sm outline-none focus:border-gold"
+          className={`mt-3 w-full ${inputClass}`}
         />
-        <Button type="button" variant="no" className="mt-3" disabled={busy} onClick={cancel}>
+        <Button type="button" variant="danger" className="mt-3" disabled={busy} onClick={cancel}>
           Cancel market and refund
         </Button>
       </details>

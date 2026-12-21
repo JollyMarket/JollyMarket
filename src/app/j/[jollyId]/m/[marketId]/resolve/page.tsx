@@ -28,14 +28,14 @@ export default async function ResolvePage({ params }: PageProps<"/j/[jollyId]/m/
   const allowed = shell.userId === market.creator_id || shell.userId === shell.jolly.creatorId;
   if (!allowed || market.status !== "open") {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-line bg-surface p-6 text-center">
-        <h1 className="font-display text-2xl font-semibold">{market.status !== "open" ? "Already settled" : "Not yours to resolve"}</h1>
-        <p className="mt-2 text-sm text-muted">
+      <div className="mx-auto max-w-lg rounded-card border border-line bg-surface p-6 text-center">
+        <h1 className="heading text-display-3">{market.status !== "open" ? "Already settled" : "Not yours to resolve"}</h1>
+        <p className="mt-2 text-small text-muted">
           {market.status !== "open"
             ? "This market has already been resolved or cancelled."
             : "Only the Jolly's creator or the market's author can resolve or cancel it."}
         </p>
-        <Link href={back} className={buttonClass("secondary", "mt-5")}>
+        <Link href={back} className={buttonClass("secondary", { className: "mt-5" })}>
           Back to the market
         </Link>
       </div>
@@ -48,11 +48,11 @@ export default async function ResolvePage({ params }: PageProps<"/j/[jollyId]/m/
   );
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={back} className="text-sm text-muted hover:text-ink">
+      <Link href={back} className="text-small text-muted hover:text-ink">
         ← Back to the market
       </Link>
-      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">Resolve: {market.title}</h1>
-      {market.description ? <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{market.description}</p> : null}
+      <h1 className="mt-2 heading text-display-2">Resolve: {market.title}</h1>
+      {market.description ? <p className="mt-2 whitespace-pre-wrap text-small text-muted">{market.description}</p> : null}
       <ResolveForm
         jollyId={jollyId}
         marketId={marketId}

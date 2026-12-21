@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { friendlyError } from "./errors";
-import { formatChance, formatPrice, formatRelative, formatShares, formatTokens } from "./format";
+import { formatChance, formatPrice, formatRelative, formatReturn, formatShares, formatTokens } from "./format";
 
 describe("format", () => {
   it("tokens and shares", () => {
@@ -9,6 +9,12 @@ describe("format", () => {
     expect(formatShares(17.12345)).toBe("17.12");
     expect(formatShares(3)).toBe("3");
     expect(formatPrice(0.645)).toBe("0.65");
+  });
+
+  it("returns carry a sign and a typographic minus", () => {
+    expect(formatReturn(0.428)).toBe("+42.8%");
+    expect(formatReturn(-0.036)).toBe("−3.6%");
+    expect(formatReturn(0)).toBe("+0.0%");
   });
 
   it("chance never rounds a live tail to 0% or 100%", () => {
