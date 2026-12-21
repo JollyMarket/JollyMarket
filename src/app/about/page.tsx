@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Logo } from "@/components/logo";
-import { buttonClass, Card, Eyebrow, Pill } from "@/components/ui";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { Card, Eyebrow, Pill } from "@/components/ui";
 import sessions from "@/data/about-sessions.json";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "See how JollyMarket works, then explore the real, sanitized omp prompt history and model-usage statistics behind its agentic development.",
+    "How JollyMarket was made: the agentic-development story, session stats, the providers and models behind it, and the real prompts that moved the product.",
 };
 
 const number = new Intl.NumberFormat("en-US");
@@ -60,119 +60,29 @@ function formatCost(cost: number | null) {
   return `$${cost.toFixed(2)}`;
 }
 
-const PARTICIPATION_STEPS = [
-  { number: "01", title: "Make your Jolly", body: "Create an invite-only home for your friends, family, team, or club." },
-  { number: "02", title: "Ask the group chat question", body: "Turn the prediction you keep debating into a simple YES / NO market." },
-  { number: "03", title: "Trade your 100 tokens", body: "Back your judgment, watch the price move, and climb the standings." },
-];
+export default async function AboutPage() {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const signedIn = Boolean(claims?.claims.sub);
 
-const MARKET_IDEAS = [
-  ["A question becomes a market", "Pick something with a clear YES or NO answer: “Will our trip be booked by February?” Everyone in the Jolly can trade it."],
-  ["The price is the group's forecast", "A YES price of 65 tokens reads like a 65% chance. Buying YES pushes it up; buying NO pushes it down. An automated market maker always quotes a price."],
-  ["The answer settles the score", "The market author or Jolly creator resolves the outcome with a write-up and evidence. Each winning share pays 1 token; ambiguous markets can be cancelled and refunded."],
-];
-
-export default function AboutPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <Logo compact />
-        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main navigation">
-          <Link href="/about" aria-current="page" className={buttonClass("ghost", { size: "sm" })}>
-            About
-          </Link>
-          <Link href="/login" className={buttonClass("ghost", { size: "sm" })}>
-            Sign in
-          </Link>
-          <Link href="/signup" className={buttonClass("primary", { size: "sm" })}>
-            Start a Jolly
-          </Link>
-        </nav>
-      </header>
+      <SiteHeader signedIn={signedIn} current="about" />
 
       <main className="flex-1">
-        <section aria-labelledby="about-hero-title">
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:pb-24 lg:pt-20">
-            <div>
-              <h1 id="about-hero-title" className="heading max-w-2xl text-display-1">
-                Bring the debate. Leave with a winner.
-              </h1>
-              <p className="mt-6 max-w-xl text-title text-muted">
-                JollyMarket turns the questions your group already argues about into private, playful prediction markets. No real money, no public audience—just 100 fictional tokens and a standing worth defending.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className={buttonClass("primary", { size: "lg" })}>Start a Jolly</Link>
-              </div>
-              <p className="mt-4 text-small text-muted">Free to play. Fictional tokens only. Invite links keep each Jolly private.</p>
-            </div>
-
-            <Card className="p-5 sm:p-7">
-              <div className="flex items-center justify-between gap-4 border-b border-line pb-5">
-                <div>
-                  <Eyebrow>Your first Jolly</Eyebrow>
-                  <p className="heading mt-1 text-display-3">The group forecast</p>
-                </div>
-                <Pill tone="gold">100 tokens</Pill>
-              </div>
-              <ol className="divide-y divide-line">
-                {PARTICIPATION_STEPS.map((step) => (
-                  <li key={step.number} className="grid grid-cols-[auto_1fr] gap-3 py-5">
-                    <span className="num pt-0.5 text-small font-semibold text-muted">{step.number}</span>
-                    <div>
-                      <h2 className="heading text-title">{step.title}</h2>
-                      <p className="mt-1 text-small text-muted">{step.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <div className="rounded-control bg-band p-4 text-on-band">
-                <div className="flex items-center justify-between gap-4 text-small">
-                  <span>“Will Friday dinner happen?”</span>
-                  <span className="num shrink-0 font-semibold">64% chance</span>
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-on-band/15" aria-hidden>
-                  <div className="h-full w-[64%] rounded-full bg-market-yes" />
-                </div>
-                <p className="mt-3 text-caption opacity-80">A playful example, not a real market.</p>
-              </div>
-            </Card>
-          </div>
-        </section>
-
-        <section id="how-it-works" className="scroll-mt-8 border-y border-line bg-surface" aria-labelledby="markets-title">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
-            <div className="max-w-2xl">
-              <Eyebrow>Prediction markets, minus the jargon</Eyebrow>
-              <h2 id="markets-title" className="heading mt-2 text-display-2">A forecast you can trade on.</h2>
-              <p className="mt-5 text-title text-muted">
-                A prediction market is a shared way to say “how likely do we think this is?” Instead of taking a poll once, people update the answer by trading as their confidence changes.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-5 md:grid-cols-3">
-              {MARKET_IDEAS.map(([title, body], index) => (
-                <article key={title} className="rounded-card border border-line bg-bg p-6">
-                  <span className="num text-small font-semibold text-muted">{index + 1}</span>
-                  <h3 className="heading mt-3 text-display-3">{title}</h3>
-                  <p className="mt-3 text-small text-muted">{body}</p>
-                </article>
-              ))}
-            </div>
-            <div className="mt-8 rounded-card border border-line bg-surface-2 p-6 sm:p-7">
-              <p className="text-small text-muted">
-                <strong className="text-ink">The score is net worth, not just correct guesses.</strong> Cash plus the current value of open positions determines the standings. Prices come from an LMSR automated market maker, so nobody has to wait for a friend to take the other side.
-              </p>
-            </div>
-          </div>
-        </section>
-
         <section id="made-with-agents" className="scroll-mt-8" aria-labelledby="made-title">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
             <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
               <div>
                 <Eyebrow>An open build log</Eyebrow>
-                <h2 id="made-title" className="heading mt-2 text-display-2">How JollyMarket was made</h2>
+                <h1 id="made-title" className="heading mt-2 text-display-1">
+                  How JollyMarket was made
+                </h1>
               </div>
               <div className="space-y-4 text-body text-muted">
+                <p>
+                  JollyMarket is a side project made in <strong className="text-ink">Detroit</strong>. It exists so a group of friends can settle the arguments they already have—over fictional tokens, in private, with a scoreboard that outlasts the group chat.
+                </p>
                 <p>
                   JollyMarket was built through <strong className="text-ink">agentic development</strong>: a human owner set the product direction and constraints, then coding agents turned those prompts into plans, database migrations, interface code, tests, and pull requests.
                 </p>
@@ -207,7 +117,7 @@ export default function AboutPage() {
               <div className="flex flex-col gap-3 border-b border-line p-6 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <Eyebrow>Real usage metadata</Eyebrow>
-                  <h3 className="heading mt-2 text-display-3">Providers and models behind the work</h3>
+                  <h2 className="heading mt-2 text-display-3">Providers and models behind the work</h2>
                 </div>
                 <p className="text-small text-muted">{number.format(sessions.modelCallCount)} metered calls · {compactNumber.format(sessions.totalTokens)} tokens including cache</p>
               </div>
@@ -245,7 +155,7 @@ export default function AboutPage() {
             <div className="mt-16 grid gap-8 lg:grid-cols-[0.55fr_1.45fr] lg:gap-14">
               <div>
                 <Eyebrow>Chronological prompt re-trace</Eyebrow>
-                <h3 className="heading mt-2 text-display-2">The requests that moved the product.</h3>
+                <h2 className="heading mt-2 text-display-2">The requests that moved the product</h2>
                 <p className="mt-4 text-small text-muted">Open each entry to read the owner&apos;s actual prompt. The excerpt stays collapsed so the chronology is easy to scan.</p>
               </div>
               <ol className="space-y-4">
@@ -277,7 +187,7 @@ export default function AboutPage() {
             </div>
 
             <aside className="mt-12 rounded-card border border-line bg-surface-2 p-6 text-caption text-muted sm:p-7" aria-label="Data coverage and limitations">
-              <h3 className="heading text-title text-ink">What this snapshot does—and does not—show</h3>
+              <h2 className="heading text-title text-ink">What this snapshot does and does not show</h2>
               <p className="mt-3">
                 Generated from {number.format(sessions.sessionCount)} primary and {number.format(sessions.subagentCount)} sub-agent omp transcripts available on the owner&apos;s machine, covering {date.format(new Date(sessions.sourceStartedAt))} through {date.format(new Date(sessions.sourceThrough))}. It is not a complete audit of every hour or every tool ever used. Elapsed duration includes idle time; token totals include cache reads and writes; cost is only the USD usage metadata recorded by omp and may differ from the final provider bill.
               </p>
@@ -289,15 +199,7 @@ export default function AboutPage() {
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-caption text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>© 2026 JollyMarket · Fictional tokens, real bragging rights. Made in Detroit.</span>
-          <div className="flex gap-5">
-            <Link className="underline" href="/">Home</Link>
-            <a className="underline" href="mailto:hello@jollymarket.fyi">hello@jollymarket.fyi</a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter current="about" />
     </div>
   );
 }

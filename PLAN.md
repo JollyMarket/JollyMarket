@@ -23,8 +23,8 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 13 | Liquidity (b) sweep + concurrency/saturation stress runs (against prod) | `test/liquidity-and-stress` | done (#16); b-sweep 421/421, stress 390/390 checks, observations in docs/e2e.md |
 | 14 | CI/CD for migrations + Edge Functions, drift check (ADR-021) | `ci/deploy-migrations` | in review; needs `SUPABASE_DB_PASSWORD` + `SUPABASE_ACCESS_TOKEN` repo secrets |
 | 15 | Design refresh A: tokens, brand/data color split, components, `/design` (ADR-022) | `ui/design-foundations` | in review |
-| 16 | Design refresh B: new home page, animated sample market, landing reachable when signed in | `ui/home-refresh` | planned |
-| 17 | Design refresh C: About as build write-up, auth polish, invite previews, mobile | `ui/supporting-pages` | planned |
+| 16 | Design refresh B: new home page, animated sample market, landing reachable when signed in | `ui/home-refresh` | in review (#30) |
+| 17 | Design refresh C: About as build write-up, auth polish, invite previews, mobile | `ui/supporting-pages` | in review |
 | 18 | Design refresh E: signed-in app audit and pass | `ui/app-pass` | planned |
 
 ## Feature: Standings
@@ -134,6 +134,8 @@ The Dec 2026 design brief found Christmas green and red doing double duty as bra
 - **Numbers:** Fraunces has no tabular figures (its only OpenType features are `case`, `liga`, `rvrn`, `ss01`), so the brief's "display serif with tabular figures" can't be met. Owner's call: `num` (Inter tabular) for columns and anything that changes in place; `num-display` (Fraunces) for standalone, static figures such as hero stats and rank.
 - **Components:** `Button`/`buttonClass` (one radius, 44px touch targets), `Card` (one border, no shadow; `shadow-pop` only for floating layers), `Eyebrow` (the one small-label style), `Pill`, `Avatar`, `EmptyState`, `MarketCard`, `StandingsRow`. Pages pass layout classes only. The shard motif from the logo (`src/components/shard.tsx`) is the one ornament: leader badge, empty states, seasonal band.
 - **Reference:** `/design` renders every token and component state; it is unlinked and `noindex`.
+- **Landing when signed in:** the home page is public to everyone; `proxy.ts` only bounces the auth pages to `/app`. Signed-in visitors get "Your Jollys" in the header and an `AppFooter` link back to the landing page and About.
+- **Invite link previews:** `/invite/[code]` metadata and its satori-rendered OG image expose only the Jolly name and member count (plus validity); the card embeds `public/brand/logo-mark.png` as a data URI, so rendering needs no network call.
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.
