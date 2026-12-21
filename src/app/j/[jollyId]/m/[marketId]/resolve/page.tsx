@@ -11,21 +11,22 @@ export const metadata: Metadata = { title: "Resolve market" };
 
 export default async function ResolvePage({ params }: PageProps<"/j/[jollyId]/m/[marketId]/resolve">) {
   const { jollyId, marketId } = await params;
-  const shell = await loadJollyShell(jollyId);
+  // Membership gate: 404s for non-members.
+  await loadJollyShell(jollyId);
   const supabase = await createClient();
-  const [{ data: market }, { data: outcomes }, { data: evidence }] = await Promise.all([
+  const [{ data: market }, { data: outcomes }, { data: evidence }, { data: allowed }] = await Promise.all([
     supabase.from("markets").select("id, title, description, status, b, creator_id, jolly_id").eq("id", marketId).eq("jolly_id", jollyId).maybeSingle(),
     supabase.from("outcomes").select("id, label, position, q").eq("market_id", marketId).order("position"),
     supabase
       .from("resolution_evidence")
-      .select("id, storage_path, file_name, content_type, size_bytes, sha256, created_at")
+      .select("id, storage_path, file_name, content_type, size_bytes, sha256, created_at, source_url, agent_key_id")
       .eq("market_id", marketId)
       .order("created_at"),
+    supabase.rpc("can_resolve_market", { p_market: marketId }),
   ]);
   if (!market || !outcomes?.length) notFound();
 
   const back = `/j/${jollyId}?m=${marketId}`;
-  const allowed = shell.userId === market.creator_id || shell.userId === shell.jolly.creatorId;
   if (!allowed || market.status !== "open") {
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-line bg-surface p-6 text-center">
@@ -33,7 +34,7 @@ export default async function ResolvePage({ params }: PageProps<"/j/[jollyId]/m/
         <p className="mt-2 text-sm text-muted">
           {market.status !== "open"
             ? "This market has already been resolved or cancelled."
-            : "Only the Jolly's creator or the market's author can resolve or cancel it."}
+            : "Only the Jolly's creator, or a market maker allowed to resolve, can resolve or cancel their own markets."}
         </p>
         <Link href={back} className={buttonClass("secondary", "mt-5")}>
           Back to the market

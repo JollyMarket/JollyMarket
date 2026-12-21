@@ -12,6 +12,8 @@ export interface JollyShell {
   role: "owner" | "member";
   balance: number;
   isMarketMaker: boolean;
+  /** Owner, or a market maker whose grant lets them resolve their own markets (and mint agent keys). */
+  canResolveOwn: boolean;
   /** Live standing in this Jolly: rank by net worth among memberCount members. */
   rank: number;
   memberCount: number;
@@ -28,7 +30,7 @@ export const loadJollyShell = cache(async (jollyId: string): Promise<JollyShell>
   const userId = claims?.claims.sub;
   if (!userId) redirect(`/login?next=/j/${jollyId}`);
 
-  const [{ data: mine }, { data: profile }, { data: mm }] = await Promise.all([
+  const [{ data: mine }, { data: profile }, { data: mm }, { data: resolveOwn }] = await Promise.all([
     supabase
       .from("memberships")
       .select("jolly_id, role, accounts(balance), jollies(id, name, description, creator_id, member_cap)")
@@ -36,6 +38,7 @@ export const loadJollyShell = cache(async (jollyId: string): Promise<JollyShell>
       .order("joined_at"),
     supabase.from("profiles").select("username, display_name").eq("id", userId).single(),
     supabase.rpc("is_market_maker", { p_jolly: jollyId, p_user: userId }),
+    supabase.rpc("can_resolve_in_jolly", { p_jolly: jollyId }),
   ]);
   const standings = await loadCurrentStandings(jollyId);
 
@@ -54,6 +57,7 @@ export const loadJollyShell = cache(async (jollyId: string): Promise<JollyShell>
     role: here.role,
     balance: here.accounts?.balance ?? 0,
     isMarketMaker: Boolean(mm),
+    canResolveOwn: Boolean(resolveOwn),
     rank: standings.find((s) => s.userId === userId)?.rank ?? standings.length,
     memberCount: standings.length,
     myJollies: (mine ?? []).flatMap((m) => (m.jollies ? [{ id: m.jollies.id, name: m.jollies.name }] : [])),

@@ -22,8 +22,8 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 12 | Branded email via Resend SMTP | `chore/email-resend` | blocked: nameservers + Resend admin key |
 | 13 | Liquidity (b) sweep + concurrency/saturation stress runs (against prod) | `test/liquidity-and-stress` | done (#16); b-sweep 421/421, stress 390/390 checks, observations in docs/e2e.md |
 | 14 | CI/CD for migrations + Edge Functions, drift check (ADR-021) | `ci/deploy-migrations` | in review; needs `SUPABASE_DB_PASSWORD` + `SUPABASE_ACCESS_TOKEN` repo secrets |
-| 15 | Agent resolution over MCP, backend: grant flag, agent keys, `agent_*` RPCs, `mcp` Edge Function (ADR-022) | `feat/agent-resolution-backend` | in review |
-| 16 | Agent resolution over MCP, web UI: "can resolve" grants, agent keys panel, provenance | `feat/agent-resolution-ui` | after #15 is deployed |
+| 15 | Agent resolution over MCP, backend: grant flag, agent keys, `agent_*` RPCs, `mcp` Edge Function (ADR-022) | `feat/agent-resolution-backend` | done (#27); deployed, drift check green |
+| 16 | Agent resolution over MCP, web UI: "can resolve" grants, agent keys panel, provenance | `feat/agent-resolution-ui` | in review |
 
 ## Feature: Standings
 

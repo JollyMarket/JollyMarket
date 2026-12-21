@@ -40,7 +40,7 @@ export default async function JollyBoardPage({ params }: PageProps<"/j/[jollyId]
       .from("memberships")
       .select("user_id, role, account_id, accounts(balance), profiles(username, display_name)")
       .eq("jolly_id", jollyId),
-    supabase.from("resolutions").select("market_id, winning_outcome_id, writeup_md, resolved_by, resolved_at").eq("jolly_id", jollyId),
+    supabase.from("resolutions").select("market_id, winning_outcome_id, writeup_md, resolved_by, resolved_at, agent_key_id").eq("jolly_id", jollyId),
   ]);
 
   const memberRows: Member[] = (members.data ?? []).map((m) => ({
@@ -57,7 +57,7 @@ export default async function JollyBoardPage({ params }: PageProps<"/j/[jollyId]
       jollyId={jollyId}
       jollyName={shell.jolly.name}
       jollyDescription={shell.jolly.description}
-      me={{ userId: shell.userId, role: shell.role, isMarketMaker: shell.isMarketMaker }}
+      me={{ userId: shell.userId, role: shell.role, isMarketMaker: shell.isMarketMaker, canResolveOwn: shell.canResolveOwn }}
       creatorId={shell.jolly.creatorId}
       serverNow={renderedAt.toISOString()}
       startingBalance={history.startingBalance}

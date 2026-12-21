@@ -11,6 +11,9 @@ export interface Evidence {
   size_bytes: number;
   sha256: string;
   created_at: string;
+  /** Page the evidence captures (agents set it; http/https only, enforced in SQL). */
+  source_url: string | null;
+  agent_key_id: string | null;
 }
 
 const SIGNED_URL_TTL = 60 * 10;
@@ -65,6 +68,20 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
               <p className="mt-0.5 truncate font-mono text-[10px] text-muted" title={`SHA-256 ${e.sha256}`}>
                 sha256 {e.sha256}
               </p>
+              {e.source_url || e.agent_key_id ? (
+                <p className="mt-0.5 truncate text-muted">
+                  {e.source_url ? (
+                    <>
+                      Source:{" "}
+                      <a href={e.source_url} target="_blank" rel="noopener nofollow noreferrer" className="underline" title={e.source_url}>
+                        {new URL(e.source_url).hostname}
+                      </a>
+                    </>
+                  ) : null}
+                  {e.source_url && e.agent_key_id ? " · " : null}
+                  {e.agent_key_id ? "added by agent" : null}
+                </p>
+              ) : null}
             </div>
           </li>
         );

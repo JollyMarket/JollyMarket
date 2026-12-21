@@ -69,7 +69,7 @@ const PARTICIPATION_STEPS = [
 const MARKET_IDEAS = [
   ["A question becomes a market", "Pick something with a clear YES or NO answer: “Will our trip be booked by February?” Everyone in the Jolly can trade it."],
   ["The price is the group's forecast", "A YES price of 65 tokens reads like a 65% chance. Buying YES pushes it up; buying NO pushes it down. An automated market maker always quotes a price."],
-  ["The answer settles the score", "The market author or Jolly creator resolves the outcome with a write-up and evidence. Each winning share pays 1 token; ambiguous markets can be cancelled and refunded."],
+  ["The answer settles the score", "The Jolly creator, or a market maker they allow, resolves the outcome with a write-up and evidence, by hand or through an AI agent. Each winning share pays 1 token; ambiguous markets can be cancelled and refunded."],
 ];
 
 export default function AboutPage() {

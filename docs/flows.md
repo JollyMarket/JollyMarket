@@ -69,7 +69,7 @@ Success `200`: `{ trade: trades row, pricesAfter: number[] (outcome position ord
 
 ```mermaid
 sequenceDiagram
-  actor R as Jolly creator / market author
+  actor R as Jolly creator / maker who can resolve
   participant UI as Resolve page
   participant S as Storage (evidence)
   participant DB as Postgres
@@ -85,6 +85,36 @@ sequenceDiagram
   DB->>DB: sweep market account to treasury, insert resolution, status = resolved
   DB-)UI: Realtime: markets, resolutions, accounts
 ```
+
+Who may resolve: the Jolly creator, any market; a market maker, their own markets, while their grant is live and has "can resolve" (`_can_resolve_market_as`).
+
+## Agent resolution (MCP)
+
+An owner or market maker who can resolve mints an agent key on the Members page and adds `${SUPABASE_URL}/functions/v1/mcp` to their MCP client with `Authorization: Bearer jm_…` (ADR-022).
+
+```mermaid
+sequenceDiagram
+  actor A as Agent (Claude Code, Codex, …)
+  participant F as Edge Function mcp
+  participant DB as Postgres (agent_* RPCs)
+  participant S as Storage (evidence)
+  A->>F: tools/call (Bearer jm_…)
+  F->>DB: agent_whoami(sha256(key))
+  DB-->>F: key live? holder, jolly (else 401 JM401)
+  A->>F: list_resolvable_markets / get_market
+  F->>DB: agent_list_markets / agent_get_market
+  A->>F: begin_evidence_upload(market, name, type)
+  F->>DB: agent_get_market (open and can_resolve?)
+  F-->>A: signed upload URL
+  A->>S: PUT file bytes
+  A->>F: finish_evidence_upload(market, path, source_url)
+  F->>S: download, check size + magic bytes (delete on mismatch)
+  F->>DB: agent_add_evidence(..., sha256, source_url)
+  A->>F: resolve_market(market, winner, write-up)
+  F->>DB: agent_resolve_market: needs evidence + write-up, then the same resolve path
+```
+
+Every `agent_*` call re-checks that the key is live and that its holder may still resolve that market, so revoking the key, the grant or the "can resolve" flag stops the agent on its next call. Inline uploads (`upload_evidence`, ≤ 2 MB base64) skip the signed URL. Tool errors come back as `isError` results with `JMxxx: message`.
 
 ## Cancellation
 

@@ -61,6 +61,8 @@ export interface Resolution {
   writeup_md: string;
   resolved_by: string;
   resolved_at: string;
+  /** Set when an agent resolved the market with the resolver's key (ADR-022). */
+  agent_key_id: string | null;
 }
 
 export interface BoardState {

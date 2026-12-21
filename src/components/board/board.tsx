@@ -30,7 +30,7 @@ export interface BoardProps {
   jollyName: string;
   jollyDescription: string | null;
   creatorId: string;
-  me: { userId: string; role: "owner" | "member"; isMarketMaker: boolean };
+  me: { userId: string; role: "owner" | "member"; isMarketMaker: boolean; canResolveOwn: boolean };
   /** Render-time clock from the server so relative times hydrate identically; ticks client-side after mount. */
   serverNow: string;
   startingBalance: number;
@@ -252,7 +252,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
           initialOutcomeId={initialOutcome}
           me={{ userId: me.userId, balance: me$?.balance ?? 0 }}
           now={now}
-          canResolve={me.userId === creatorId || me.userId === openMarket.creator_id}
+          canResolve={me.userId === creatorId || (me.canResolveOwn && me.userId === openMarket.creator_id)}
           jollyId={jollyId}
           onClose={closeModal}
           onTradeStart={() => {
