@@ -45,4 +45,4 @@ All environments point at the production Supabase project — read [AGENTS.md](A
 
 ## Docs
 
-[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Flows](docs/flows.md) · [Data model](docs/data-model.md) · [Pricing](docs/pricing.md) · [Brand](docs/brand.md) · [Analytics](docs/analytics.md) · [Testing](docs/testing.md) · [About session data](docs/about-sessions.md) · [Verification screenshots](verifications/)
+[PRD](PRD.md) · [Plan & decisions](PLAN.md) · [Architecture](docs/architecture.md) · [Flows](docs/flows.md) · [Data model](docs/data-model.md) · [Pricing](docs/pricing.md) · [Brand](docs/brand.md) · [Analytics](docs/analytics.md) · [Testing](docs/testing.md) · [About session data](docs/about-sessions.md) · [App audit](docs/app-audit.md) · [Verification screenshots](verifications/)

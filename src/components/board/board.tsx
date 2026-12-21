@@ -179,7 +179,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
   const me$ = state.members[me.userId];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_calc(var(--spacing)*72)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_calc(var(--spacing)*72)]">
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -242,7 +242,7 @@ export function Board({ jollyId, jollyName, jollyDescription, creatorId, me, ser
         )}
       </section>
 
-      <aside className="lg:pt-14">
+      <aside className="min-w-0 lg:pt-14">
         <Leaderboard standings={standings} prevRanks={prevRanks24h} meId={me.userId} creatorId={creatorId} jollyId={jollyId} />
       </aside>
 

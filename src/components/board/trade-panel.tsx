@@ -121,7 +121,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
               setInput("");
               setError(null);
             }}
-            className={`-mb-px border-b-2 pb-2 capitalize ${side === s ? "border-ink text-ink" : "border-transparent text-muted"}`}
+            className={`-mb-px inline-flex min-h-11 items-center border-b-2 capitalize sm:min-h-9 ${side === s ? "border-ink text-ink" : "border-transparent text-muted"}`}
           >
             {s}
           </button>
