@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hashAgentKey } from "../functions/_shared/agent-auth.ts";
 import {
   asAdmin,
+  asAnon,
   asService,
   asUser,
   balanceOf,
@@ -102,6 +103,50 @@ describe("resolve permission", () => {
     expect(await check(unflagged)).toBe(false);
     expect(await check(member)).toBe(false);
     expect(await check(await newUser())).toBe(false);
+  });
+
+  it("cancel and evidence storage follow the same rule", async () => {
+    const { jolly, flagged, unflagged } = await seedRoles();
+    const flaggedMarket = await seedMarket(flagged, jolly);
+    const unflaggedMarket = await seedMarket(unflagged, jolly);
+    const writable = async (uid: string, market: string) =>
+      (await asUser<{ ok: boolean }>(uid, "select public.evidence_path_writable($1) as ok", [`${jolly}/${market}/${randomUUID()}-a.png`])).rows[0].ok;
+    expect(await writable(flagged, flaggedMarket)).toBe(true);
+    expect(await writable(unflagged, unflaggedMarket)).toBe(false);
+    await expectCode(rpc(unflagged, "cancel_market", { p_market: unflaggedMarket }), "JM403");
+    await rpc(flagged, "cancel_market", { p_market: flaggedMarket });
+  });
+
+  it("web evidence can't be added once a market is settled", async () => {
+    const { owner, jolly } = await seedJolly(0);
+    const market = await seedMarket(owner, jolly);
+    await resolveAs(owner, market);
+    await expectCode(
+      rpc(owner, "add_resolution_evidence", {
+        p_market: market,
+        p_storage_path: `${jolly}/${market}/${randomUUID()}-late.png`,
+        p_file_name: "late.png",
+        p_content_type: "image/png",
+        p_size_bytes: 10,
+        p_sha256: "a".repeat(64),
+      }),
+      "JM409",
+    );
+  });
+
+  it("re-granting without p_can_resolve keeps the flag; an explicit value replaces it", async () => {
+    const { owner, jolly, flagged } = await seedRoles();
+    const live = async () =>
+      (await asAdmin<{ can_resolve: boolean; expires_at: Date | null }>(
+        "select can_resolve, expires_at from public.market_maker_grants where user_id = $1 and revoked_at is null",
+        [flagged],
+      )).rows;
+    await rpc(owner, "grant_market_maker", { p_jolly: jolly, p_user: flagged, p_expires_at: inDays(7) });
+    expect(await live()).toMatchObject([{ can_resolve: true }]);
+    await rpc(owner, "grant_market_maker", { p_jolly: jolly, p_user: flagged, p_can_resolve: false });
+    expect(await live()).toEqual([{ can_resolve: false, expires_at: null }]);
+    await rpc(owner, "grant_market_maker", { p_jolly: jolly, p_user: flagged });
+    expect(await live()).toMatchObject([{ can_resolve: false }]);
   });
 
   it("grant_market_maker records can_resolve, defaulting to false", async () => {
@@ -204,6 +249,30 @@ describe("agent RPCs", () => {
     await expectCode(asUser(owner, "select public.agent_whoami($1)", [hash]), "42501");
   });
 
+  it("clients can't call the actor-taking cores or any agent_* RPC", async () => {
+    const { owner, jolly } = await seedJolly(0);
+    const market = await seedMarket(owner, jolly);
+    const s = await marketState(market);
+    const { hash, id } = await mintKey(owner, jolly);
+    const path = `${jolly}/${market}/${randomUUID()}-a.png`;
+    const calls: [string, unknown[]][] = [
+      ["select public._resolve_market($1, $2, $3, 'x', null)", [owner, market, s.outcomes[0].id]],
+      ["select public._record_evidence($1, $2, $3, 'a.png', 'image/png', 1, $4, null, null)", [owner, market, path, "a".repeat(64)]],
+      ["select public._agent_actor($1)", [hash]],
+      ["select public._agent_market_json($1)", [market]],
+      ["select public._can_resolve_market_as($1, $2)", [market, owner]],
+      ["select public._can_resolve_own_in_jolly($1, $2)", [jolly, owner]],
+      ["select public.agent_list_markets($1)", [hash]],
+      ["select public.agent_get_market($1, $2)", [hash, market]],
+      ["select public.agent_add_evidence($1, $2, $3, 'a.png', 'image/png', 1, $4, null)", [hash, market, path, "a".repeat(64)]],
+    ];
+    for (const [sql, params] of calls) {
+      await expectCode(asUser(owner, sql, params), "42501");
+      await expectCode(asAnon(sql, params), "42501");
+    }
+    expect((await asAdmin("select count(*)::int as n from public.resolution_evidence where agent_key_id = $1", [id])).rows[0].n).toBe(0);
+  });
+
   it("reject unknown, revoked and expired keys with JM401", async () => {
     const { owner, jolly } = await seedJolly(0);
     await expectCode(agent("agent_whoami", { p_key_hash: "0".repeat(64) }), "JM401");
@@ -274,7 +343,9 @@ describe("agent RPCs", () => {
     await expectCode(agent("agent_add_evidence", evidenceArgs(hash, jolly, market, { p_source_url: "javascript:alert(1)" })), "JM400");
     await expectCode(agent("agent_add_evidence", evidenceArgs(hash, jolly, market, { p_source_url: `https://x.test/${"a".repeat(2000)}` })), "JM400");
     await expectCode(agent("agent_add_evidence", evidenceArgs(hash, jolly, market, { p_storage_path: `${jolly}/${randomUUID()}/x.png` })), "JM400");
-    expect(await agent("agent_add_evidence", evidenceArgs(hash, jolly, market, { p_source_url: null }))).toBeTruthy();
+    const once = evidenceArgs(hash, jolly, market, { p_source_url: null });
+    expect(await agent("agent_add_evidence", once)).toBeTruthy();
+    await expectCode(agent("agent_add_evidence", once), "JM409");
   });
 
   it("resolve requires a write-up and evidence, then settles with provenance", async () => {
@@ -331,6 +402,13 @@ describe("agent RPCs", () => {
       "JM403",
     );
     await expectCode(agent("agent_add_evidence", evidenceArgs(k.hash, jolly, market)), "JM403");
+    // A disarmed key learns why (JM403), not that evidence is missing.
+    const bare = await seedMarket(flagged, jolly);
+    const sb = await marketState(bare);
+    await expectCode(
+      agent("agent_resolve_market", { p_key_hash: k.hash, p_market: bare, p_winning_outcome: sb.outcomes[0].id, p_writeup_md: "" }),
+      "JM403",
+    );
     expect(await agent("agent_list_markets", { p_key_hash: k.hash })).toEqual([]);
     expect(await agent("agent_get_market", { p_key_hash: k.hash, p_market: market })).toMatchObject({ can_resolve: false });
   });

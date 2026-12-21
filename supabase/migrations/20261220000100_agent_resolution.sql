@@ -89,13 +89,16 @@ $$;
 -- Market makers ---------------------------------------------------------------------------------
 
 drop function public.grant_market_maker(uuid, uuid, timestamptz);
+-- p_can_resolve null keeps the flag of the live grant being replaced (false for a new grant), so callers
+-- that don't know about the flag (the web app before it shipped) can update an expiry without clearing it.
 create function public.grant_market_maker(
-  p_jolly uuid, p_user uuid, p_expires_at timestamptz default null, p_can_resolve boolean default false
+  p_jolly uuid, p_user uuid, p_expires_at timestamptz default null, p_can_resolve boolean default null
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := public._require_uid();
   v_grant uuid;
+  v_can_resolve boolean;
 begin
   if not public.is_jolly_owner(p_jolly) then
     raise exception 'only the jolly creator can appoint market makers' using errcode = 'JM403';
@@ -106,11 +109,15 @@ begin
   if p_expires_at is not null and p_expires_at <= now() then
     raise exception 'expiry must be in the future' using errcode = 'JM400';
   end if;
+  select g.can_resolve into v_can_resolve
+  from public.market_maker_grants g
+  where g.jolly_id = p_jolly and g.user_id = p_user
+    and g.revoked_at is null and (g.expires_at is null or g.expires_at > now());
   -- One live grant per user: revoke any existing before issuing the new one.
   update public.market_maker_grants set revoked_at = now()
   where jolly_id = p_jolly and user_id = p_user and revoked_at is null;
   insert into public.market_maker_grants (jolly_id, user_id, granted_by, expires_at, can_resolve)
-  values (p_jolly, p_user, v_uid, p_expires_at, coalesce(p_can_resolve, false))
+  values (p_jolly, p_user, v_uid, p_expires_at, coalesce(p_can_resolve, v_can_resolve, false))
   returning id into v_grant;
   return v_grant;
 end;
@@ -230,7 +237,8 @@ declare
   v_market public.markets;
   v_id uuid;
 begin
-  select * into v_market from public.markets mk where mk.id = p_market;
+  -- Shared lock: a concurrent resolve (FOR UPDATE) finishes first, so the status check below sees it.
+  select * into v_market from public.markets mk where mk.id = p_market for share;
   if v_market.id is null or not public._can_resolve_market_as(p_market, p_actor) then
     raise exception 'you cannot attach evidence to this market' using errcode = 'JM403';
   end if;
@@ -243,14 +251,19 @@ begin
   if p_source_url is not null and (char_length(p_source_url) > 2000 or p_source_url !~ '^https?://') then
     raise exception 'source_url must be an http(s) URL up to 2000 characters' using errcode = 'JM400';
   end if;
-  insert into public.resolution_evidence (
-    jolly_id, market_id, storage_path, file_name, content_type, size_bytes, sha256, uploaded_by, source_url, agent_key_id
-  )
-  values (
-    v_market.jolly_id, p_market, p_storage_path, p_file_name, p_content_type, p_size_bytes, lower(p_sha256), p_actor,
-    p_source_url, p_agent_key
-  )
-  returning id into v_id;
+  begin
+    insert into public.resolution_evidence (
+      jolly_id, market_id, storage_path, file_name, content_type, size_bytes, sha256, uploaded_by, source_url, agent_key_id
+    )
+    values (
+      v_market.jolly_id, p_market, p_storage_path, p_file_name, p_content_type, p_size_bytes, lower(p_sha256), p_actor,
+      p_source_url, p_agent_key
+    )
+    returning id into v_id;
+  exception when unique_violation then
+    -- storage_path is the only unique column a caller controls (e.g. two finishes racing on one upload).
+    raise exception 'this file is already recorded as evidence' using errcode = 'JM409';
+  end;
   return v_id;
 end;
 $$;
@@ -325,11 +338,14 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_key public.agent_keys;
 begin
-  update public.agent_keys k set last_used_at = now()
-  where k.key_hash = p_key_hash and k.revoked_at is null and k.expires_at > now()
-  returning * into v_key;
+  select * into v_key from public.agent_keys k
+  where k.key_hash = p_key_hash and k.revoked_at is null and k.expires_at > now();
   if v_key.id is null then
     raise exception 'invalid, revoked or expired agent key' using errcode = 'JM401';
+  end if;
+  -- Minute resolution is enough for "last used", and keeps reads from writing (and row-locking) every call.
+  if v_key.last_used_at is null or v_key.last_used_at < now() - interval '1 minute' then
+    update public.agent_keys set last_used_at = now() where id = v_key.id;
   end if;
   return v_key;
 end;
@@ -449,9 +465,18 @@ create function public.agent_resolve_market(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_key public.agent_keys := public._agent_actor(p_key_hash);
+  v_status public.market_status;
 begin
-  if not exists (select 1 from public.markets mk where mk.id = p_market and mk.jolly_id = v_key.jolly_id) then
+  select mk.status into v_status from public.markets mk where mk.id = p_market and mk.jolly_id = v_key.jolly_id;
+  if v_status is null then
     raise exception 'market not found' using errcode = 'JM404';
+  end if;
+  -- Permission and state first, so a disarmed key or a settled market gets the real reason.
+  if not public._can_resolve_market_as(p_market, v_key.user_id) then
+    raise exception 'you cannot resolve this market' using errcode = 'JM403';
+  end if;
+  if v_status <> 'open' then
+    raise exception 'market is already %', v_status using errcode = 'JM409';
   end if;
   if coalesce(btrim(p_writeup_md), '') = '' then
     raise exception 'a write-up is required' using errcode = 'JM400';

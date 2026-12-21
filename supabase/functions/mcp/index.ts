@@ -3,9 +3,9 @@
 // key (`Authorization: Bearer jm_…`), not a Supabase JWT. Every tool goes through a service-role-only
 // agent_* RPC that re-checks the key and the holder's live permission; this function never writes
 // tables itself. Evidence files go to the private `evidence` bucket only after that check.
-import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@^2.0.0";
+import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@^2.6.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { z } from "npm:zod@^4.3.6";
+import { z } from "npm:zod@^4.6.7";
 import { bearerAgentKey, describeRpcError, hashAgentKey } from "../_shared/agent-auth.ts";
 import {
   EVIDENCE_CONTENT_TYPES,
@@ -87,15 +87,18 @@ function withPrices<T extends AgentMarket>({ b, outcomes, ...rest }: T) {
   };
 }
 
+/** A deliberate JMxxx refusal (ours or the database's), as opposed to an unexpected failure. */
+function isRefusal(e: unknown): e is { code: string; message: string } {
+  return typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" && /^JM\d{3}$/.test(e.code);
+}
+
 async function tool(name: string, run: () => Promise<unknown>): Promise<ToolResult> {
   try {
     return { content: [{ type: "text", text: JSON.stringify(await run(), null, 2) }] };
   } catch (e) {
-    const err = e as { code?: string; message?: string } | null;
-    if (!/^JM\d{3}$/.test(err?.code ?? "")) {
-      console.error(`mcp ${name}: unexpected error: ${err?.message ?? String(e)}`);
-    }
-    return { isError: true, content: [{ type: "text", text: describeRpcError(err) }] };
+    if (isRefusal(e)) return { isError: true, content: [{ type: "text", text: describeRpcError(e) }] };
+    console.error(`mcp ${name}: unexpected error: ${e instanceof Error ? e.message : JSON.stringify(e)}`);
+    return { isError: true, content: [{ type: "text", text: describeRpcError(null) }] };
   }
 }
 
@@ -120,25 +123,24 @@ function buildServer(keyHash: string, jollyId: string): McpServer {
     }
   }
 
-  /** Records an uploaded object as evidence; deletes the object if the database refuses it. */
+  /**
+   * Records an uploaded object as evidence. Never deletes on failure: the row may have committed
+   * (lost response) or a concurrent call may have recorded the same path, and recorded evidence is
+   * immutable. Callers that own a fresh path clean up refusals themselves.
+   */
   async function record(id: string, path: string, name: string, type: string, bytes: Uint8Array, source?: string) {
     const sha = await sha256Hex(bytes);
-    try {
-      const evidenceId = await callRpc<string>("agent_add_evidence", {
-        p_key_hash: keyHash,
-        p_market: id,
-        p_storage_path: path,
-        p_file_name: name,
-        p_content_type: type,
-        p_size_bytes: bytes.length,
-        p_sha256: sha,
-        p_source_url: source ?? null,
-      });
-      return { evidence_id: evidenceId, upload_path: path, sha256: sha, size_bytes: bytes.length };
-    } catch (e) {
-      await evidence.remove([path]);
-      throw e;
-    }
+    const evidenceId = await callRpc<string>("agent_add_evidence", {
+      p_key_hash: keyHash,
+      p_market: id,
+      p_storage_path: path,
+      p_file_name: name,
+      p_content_type: type,
+      p_size_bytes: bytes.length,
+      p_sha256: sha,
+      p_source_url: source ?? null,
+    });
+    return { evidence_id: evidenceId, upload_path: path, sha256: sha, size_bytes: bytes.length };
   }
 
   server.registerTool(
@@ -214,6 +216,8 @@ function buildServer(keyHash: string, jollyId: string): McpServer {
         if (!isEvidencePathFor(upload_path, jollyId, market_id)) {
           throw new AgentError("JM400", "upload_path does not belong to this market");
         }
+        // Storage is touched only by someone who may attach evidence to this market right now.
+        await assertWritable(market_id);
         // Never touch an object that is already recorded evidence: it is immutable.
         const recorded = await admin.from("resolution_evidence").select("id").eq("storage_path", upload_path).maybeSingle();
         if (recorded.error) throw new Error(`reading evidence failed: ${recorded.error.message}`);
@@ -256,7 +260,14 @@ function buildServer(keyHash: string, jollyId: string): McpServer {
         const path = evidencePath(jollyId, market_id, crypto.randomUUID(), file_name);
         const { error } = await evidence.upload(path, bytes, { contentType: content_type, upsert: false });
         if (error) throw new Error(`evidence upload failed: ${error.message}`);
-        return await record(market_id, path, file_name, content_type, bytes, source_url);
+        try {
+          return await record(market_id, path, file_name, content_type, bytes, source_url);
+        } catch (e) {
+          // This call minted the path and JMxxx refusals are raised before the insert, so the object is
+          // an orphan nobody else references. Anything else (e.g. a lost response) may have committed.
+          if (isRefusal(e)) await evidence.remove([path]);
+          throw e;
+        }
       }),
   );
 
@@ -281,13 +292,19 @@ function buildServer(keyHash: string, jollyId: string): McpServer {
           p_winning_outcome: winning_outcome_id,
           p_writeup_md: writeup_md,
         });
-        const market = await getMarket(market_id);
-        return {
-          resolved: true,
-          market_id,
-          winning_outcome: market.outcomes.find((o) => o.id === market.resolution?.winning_outcome_id)?.label,
-          evidence_count: market.evidence_count,
-        };
+        // The payout has happened; a failed follow-up read must not report the resolve as failed.
+        try {
+          const market = await getMarket(market_id);
+          return {
+            resolved: true,
+            market_id,
+            winning_outcome: market.outcomes.find((o) => o.id === market.resolution?.winning_outcome_id)?.label,
+            evidence_count: market.evidence_count,
+          };
+        } catch (e) {
+          console.error(`mcp resolve_market: follow-up read failed: ${e instanceof Error ? e.message : JSON.stringify(e)}`);
+          return { resolved: true, market_id };
+        }
       }),
   );
 
