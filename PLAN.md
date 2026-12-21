@@ -25,7 +25,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 15 | Design refresh A: tokens, brand/data color split, components, `/design` (ADR-022) | `ui/design-foundations` | in review |
 | 16 | Design refresh B: new home page, animated sample market, landing reachable when signed in | `ui/home-refresh` | in review (#30) |
 | 17 | Design refresh C: About as build write-up, auth polish, invite previews, mobile | `ui/supporting-pages` | in review |
-| 18 | Design refresh E: signed-in app audit and pass | `ui/app-pass` | planned |
+| 18 | Design refresh E: signed-in app audit and pass | `ui/app-pass` | in review (#32); findings in docs/app-audit.md |
 
 ## Feature: Standings
 
