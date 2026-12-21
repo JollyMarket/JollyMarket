@@ -57,6 +57,54 @@ export type Database = {
           },
         ]
       }
+      agent_keys: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          jolly_id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          revoked_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          jolly_id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          jolly_id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_keys_jolly_id_user_id_fkey"
+            columns: ["jolly_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["jolly_id", "user_id"]
+          },
+        ]
+      }
       analytics_events: {
         Row: {
           anon_id: string | null
@@ -233,6 +281,7 @@ export type Database = {
       }
       market_maker_grants: {
         Row: {
+          can_resolve: boolean
           created_at: string
           expires_at: string | null
           granted_by: string
@@ -243,6 +292,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          can_resolve?: boolean
           created_at?: string
           expires_at?: string | null
           granted_by: string
@@ -252,6 +302,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          can_resolve?: boolean
           created_at?: string
           expires_at?: string | null
           granted_by?: string
@@ -538,6 +589,7 @@ export type Database = {
       }
       resolution_evidence: {
         Row: {
+          agent_key_id: string | null
           content_type: string
           created_at: string
           file_name: string
@@ -546,11 +598,13 @@ export type Database = {
           market_id: string
           sha256: string
           size_bytes: number
+          source_url: string | null
           storage_path: string
           uploaded_by: string
         }
         ComputedFields: never
         Insert: {
+          agent_key_id?: string | null
           content_type: string
           created_at?: string
           file_name: string
@@ -559,10 +613,12 @@ export type Database = {
           market_id: string
           sha256: string
           size_bytes: number
+          source_url?: string | null
           storage_path: string
           uploaded_by: string
         }
         Update: {
+          agent_key_id?: string | null
           content_type?: string
           created_at?: string
           file_name?: string
@@ -571,10 +627,18 @@ export type Database = {
           market_id?: string
           sha256?: string
           size_bytes?: number
+          source_url?: string | null
           storage_path?: string
           uploaded_by?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "resolution_evidence_agent_key_id_fkey"
+            columns: ["agent_key_id"]
+            isOneToOne: false
+            referencedRelation: "agent_keys"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "resolution_evidence_jolly_id_fkey"
             columns: ["jolly_id"]
@@ -600,6 +664,7 @@ export type Database = {
       }
       resolutions: {
         Row: {
+          agent_key_id: string | null
           jolly_id: string
           market_id: string
           resolved_at: string
@@ -609,6 +674,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          agent_key_id?: string | null
           jolly_id: string
           market_id: string
           resolved_at?: string
@@ -617,6 +683,7 @@ export type Database = {
           writeup_md?: string
         }
         Update: {
+          agent_key_id?: string | null
           jolly_id?: string
           market_id?: string
           resolved_at?: string
@@ -625,6 +692,13 @@ export type Database = {
           writeup_md?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "resolutions_agent_key_id_fkey"
+            columns: ["agent_key_id"]
+            isOneToOne: false
+            referencedRelation: "agent_keys"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "resolutions_jolly_id_fkey"
             columns: ["jolly_id"]
@@ -748,8 +822,62 @@ export type Database = {
         }
         Returns: undefined
       }
+      _agent_actor: {
+        Args: { p_key_hash: string }
+        Returns: {
+          created_at: string
+          expires_at: string
+          id: string
+          jolly_id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          revoked_at: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "agent_keys"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _agent_market_json: { Args: { p_market: string }; Returns: Json }
+      _can_resolve_market_as: {
+        Args: { p_market: string; p_user: string }
+        Returns: boolean
+      }
+      _can_resolve_own_in_jolly: {
+        Args: { p_jolly: string; p_user: string }
+        Returns: boolean
+      }
       _random_code: { Args: Record<PropertyKey, never>; Returns: string }
+      _record_evidence: {
+        Args: {
+          p_actor: string
+          p_agent_key: string
+          p_content_type: string
+          p_file_name: string
+          p_market: string
+          p_sha256: string
+          p_size_bytes: number
+          p_source_url: string
+          p_storage_path: string
+        }
+        Returns: string
+      }
       _require_uid: { Args: Record<PropertyKey, never>; Returns: string }
+      _resolve_market: {
+        Args: {
+          p_actor: string
+          p_agent_key: string
+          p_market: string
+          p_winning_outcome: string
+          p_writeup_md: string
+        }
+        Returns: undefined
+      }
       _sweep_market: { Args: { p_market: string }; Returns: undefined }
       _transfer: {
         Args: {
@@ -774,6 +902,34 @@ export type Database = {
         }
         Returns: string
       }
+      agent_add_evidence: {
+        Args: {
+          p_content_type: string
+          p_file_name: string
+          p_key_hash: string
+          p_market: string
+          p_sha256: string
+          p_size_bytes: number
+          p_source_url: string
+          p_storage_path: string
+        }
+        Returns: string
+      }
+      agent_get_market: {
+        Args: { p_key_hash: string; p_market: string }
+        Returns: Json
+      }
+      agent_list_markets: { Args: { p_key_hash: string }; Returns: Json }
+      agent_resolve_market: {
+        Args: {
+          p_key_hash: string
+          p_market: string
+          p_winning_outcome: string
+          p_writeup_md: string
+        }
+        Returns: undefined
+      }
+      agent_whoami: { Args: { p_key_hash: string }; Returns: Json }
       apply_trade: {
         Args: {
           p_expected_version: number
@@ -804,10 +960,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      can_resolve_in_jolly: { Args: { p_jolly: string }; Returns: boolean }
       can_resolve_market: { Args: { p_market: string }; Returns: boolean }
       cancel_market: {
         Args: { p_market: string; p_reason?: string }
         Returns: undefined
+      }
+      create_agent_key: {
+        Args: { p_expires_at: string; p_jolly: string; p_name: string }
+        Returns: string
       }
       create_invite: {
         Args: { p_expires_at?: string; p_jolly: string; p_max_uses?: number }
@@ -848,7 +1009,12 @@ export type Database = {
       evidence_path_readable: { Args: { p_name: string }; Returns: boolean }
       evidence_path_writable: { Args: { p_name: string }; Returns: boolean }
       grant_market_maker: {
-        Args: { p_expires_at?: string; p_jolly: string; p_user: string }
+        Args: {
+          p_can_resolve?: boolean
+          p_expires_at?: string
+          p_jolly: string
+          p_user: string
+        }
         Returns: string
       }
       invite_preview: {
@@ -875,6 +1041,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      revoke_agent_key: { Args: { p_key: string }; Returns: undefined }
       revoke_invite: { Args: { p_invite: string }; Returns: undefined }
       revoke_market_maker: {
         Args: { p_jolly: string; p_user: string }
