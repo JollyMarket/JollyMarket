@@ -7,7 +7,7 @@ import { Alert, Button, Card, Field } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
-export function SignupForm({ next }: { next: string }) {
+export function SignupForm({ next, invite }: { next: string; invite: { jollyName: string; memberCount: number } | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,14 +51,24 @@ export function SignupForm({ next }: { next: string }) {
 
   return (
     <Card className="p-6">
-      <h1 className="heading text-display-3">{joining ? "Join the Jolly" : "Create your account"}</h1>
-      <p className="mt-1 text-small text-muted">
-        {joining ? "Make an account to accept your invite." : "Start a Jolly and invite your people."}
-      </p>
+      {invite ? (
+        <>
+          <h1 className="heading break-words text-display-3">You&apos;re joining {invite.jollyName}</h1>
+          <p className="mt-1 text-small text-muted">
+            <span className="num">{invite.memberCount}</span> {invite.memberCount === 1 ? "member" : "members"} already trading. Create an
+            account to take your seat.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="heading text-display-3">Create your account</h1>
+          <p className="mt-1 text-small text-muted">Start a Jolly and invite your people.</p>
+        </>
+      )}
       <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Field
-          label="Display Name"
+          label="Display name"
           name="displayName"
           autoComplete="name"
           required
@@ -67,7 +77,10 @@ export function SignupForm({ next }: { next: string }) {
           placeholder="Dario A."
           hint="1–60 characters. This is the name your Jolly will see."
         />
-        <Field label="Password" name="password" type="password" autoComplete="new-password" required minLength={8} hint="At least 8 characters." />
+        <div>
+          <Field label="Password" name="password" type="password" autoComplete="new-password" required minLength={8} hint="At least 8 characters." />
+          <p className="mt-2 text-caption text-muted">JollyMarket uses fictional tokens only. No real money, ever.</p>
+        </div>
         {error ? <Alert>{error}</Alert> : null}
         <Button type="submit" disabled={busy}>
           Create account
@@ -75,7 +88,7 @@ export function SignupForm({ next }: { next: string }) {
       </form>
       <p className="mt-5 text-small text-muted">
         Already have an account?{" "}
-        <Link className="underline" href={`/login?next=${encodeURIComponent(next)}`}>
+        <Link className="inline-flex min-h-11 items-center underline underline-offset-4 sm:min-h-0" href={`/login?next=${encodeURIComponent(next)}`}>
           Sign in
         </Link>
       </p>

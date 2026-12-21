@@ -5,6 +5,10 @@ import type { NextConfig } from "next";
 // little. See PLAN.md ADR-004.
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // The invite OG image embeds this file as a data URI at request time.
+  outputFileTracingIncludes: {
+    "/invite/[code]/opengraph-image": ["./public/brand/logo-mark.png"],
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -9,7 +9,7 @@ import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
-INK, MUTED, BG, SURFACE, BORDER = '#1C1715', '#6F6862', '#F7F3EA', '#FFFDF8', '#E6DED1'
+INK, MUTED, BG, SURFACE, BORDER = '#1C1715', '#655E58', '#F7F3EA', '#FFFDF8', '#E6DED1'
 PINE, PINE_SOFT, CRAN, CRAN_SOFT, GOLD = '#2E5E3E', '#E3EDE4', '#A63A35', '#F5E3E1', '#D4A02A'
 
 
@@ -74,10 +74,8 @@ def star(x, y, r, fill=GOLD, opacity=None):
 
 W, H = 1200, 630
 
-# --- background + faint sparkles (corners only, clear of text) ---
+# --- background (no decoration: the one ornament is the shard, and OG keeps only the lockup) ---
 add(f'<rect width="{W}" height="{H}" fill="{BG}"/>')
-for x, y, r, o in [(612, 78, 11, .12), (1158, 64, 15, .12), (96, 560, 20, .09), (560, 552, 10, .1), (1166, 574, 10, .1)]:
-    add(star(x, y, r, opacity=o))
 
 # --- left: lockup + two-line tagline ---
 lockup = open('public/brand/lockup.svg').read()

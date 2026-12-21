@@ -74,7 +74,10 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
         <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-4">
           <Field label="Email" name="email" type="email" autoComplete="email" required />
           {mode === "password" ? (
-            <Field label="Password" name="password" type="password" autoComplete="current-password" required minLength={8} />
+            <div>
+              <Field label="Password" name="password" type="password" autoComplete="current-password" required minLength={8} />
+              <p className="mt-2 text-caption text-muted">JollyMarket uses fictional tokens only. No real money, ever.</p>
+            </div>
           ) : null}
           {error ? <Alert>{error}</Alert> : null}
           <Button type="submit" disabled={busy}>
@@ -82,11 +85,11 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
           </Button>
         </form>
       )}
-      <div className="mt-5 flex justify-between text-small text-muted">
-        <Link className="underline" href={`/signup?next=${encodeURIComponent(next)}`}>
+      <div className="mt-5 flex justify-between gap-4 text-small text-muted">
+        <Link className="inline-flex min-h-11 items-center underline underline-offset-4 sm:min-h-0" href={`/signup?next=${encodeURIComponent(next)}`}>
           Create an account
         </Link>
-        <Link className="underline" href="/forgot-password">
+        <Link className="inline-flex min-h-11 items-center underline underline-offset-4 sm:min-h-0" href="/forgot-password">
           Forgot password?
         </Link>
       </div>

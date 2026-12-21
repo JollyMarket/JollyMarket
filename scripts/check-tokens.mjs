@@ -9,7 +9,8 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const TOKENS = "src/app/tokens.css";
 // Hex mirrors for renderers that can't read CSS variables; verified against tokens.css below.
 const MIRROR = "src/lib/brand-colors.ts";
-const SKIP = new Set([TOKENS, MIRROR, "src/lib/database.types.ts"]);
+// Generated-image routes render through satori (no CSS), so they take inline px styles and BRAND_HEX colors.
+const SKIP = new Set([TOKENS, MIRROR, "src/lib/database.types.ts", "src/app/invite/[code]/opengraph-image.tsx"]);
 
 const B = String.raw`(?<=^|[\s"'\x60:{(])`; // class-name start: after whitespace, a quote, a variant colon or a brace
 const E = String.raw`(?=$|[\s"'\x60})])`;

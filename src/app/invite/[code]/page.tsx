@@ -7,7 +7,25 @@ import { buttonClass, Card } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { JoinButton } from "./join-button";
 
-export const metadata: Metadata = { title: "Join a Jolly", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/invite/[code]">): Promise<Metadata> {
+  const { code } = await params;
+  const supabase = await createClient();
+  const { data: preview } = await supabase.rpc("invite_preview", { p_code: code }).maybeSingle();
+  const valid = Boolean(preview?.is_valid);
+  const name = valid ? preview?.jolly_name : null;
+  const members = valid ? (preview?.member_count ?? 0) : null;
+  const title = name ? `Join ${name}` : "Join a Jolly";
+  const description = name
+    ? `${members} ${members === 1 ? "member is" : "members are"} already trading. You're invited to join ${name} on JollyMarket.`
+    : "JollyMarket turns the questions your group argues about into private prediction markets.";
+  return {
+    title,
+    description,
+    robots: { index: false },
+    openGraph: { title: name ? `${title} · JollyMarket` : title, description, type: "website", siteName: "JollyMarket" },
+    twitter: { card: "summary_large_image", title: name ? `${title} · JollyMarket` : title, description },
+  };
+}
 
 export default async function InvitePage({ params }: PageProps<"/invite/[code]">) {
   const { code } = await params;
@@ -101,7 +119,10 @@ function Shell({ children }: { children: ReactNode }) {
       <Logo size="md" />
       <div className="mt-8 w-full max-w-sm">{children}</div>
       <p className="mt-10 text-caption text-muted">
-        Need a hand? <a className="underline" href="mailto:hello@jollymarket.fyi">hello@jollymarket.fyi</a>
+        Need a hand?{" "}
+        <a className="inline-flex min-h-11 items-center underline underline-offset-4 sm:min-h-0" href="mailto:hello@jollymarket.fyi">
+          hello@jollymarket.fyi
+        </a>
       </p>
     </main>
   );
