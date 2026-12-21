@@ -26,7 +26,7 @@ flowchart LR
 
 | Event | Fired when | Props | Code |
 |---|---|---|---|
-| `landing_cta_clicked` | A marketing-page CTA is clicked | `cta`: `nav_signin` \| `nav_signup` \| `hero_create` \| `hero_invite` | `src/app/page.tsx` (`CtaLink`) |
+| `landing_cta_clicked` | A signed-out visitor clicks a marketing-page CTA (signed-in visitors' links aren't tracked) | `cta`: `nav_signin` \| `nav_signup` \| `hero_create` \| `hero_invite` \| `closing_create` | `src/components/site-chrome.tsx`, `src/app/page.tsx` (`CtaLink`) |
 | `signup_completed` | Account created | `via_invite` | `signup-form.tsx` |
 | `signup_failed` | Sign-up rejected | `via_invite` | `signup-form.tsx` |
 | `login_completed` | Password sign-in succeeded | `method: "password"` | `login-form.tsx` |

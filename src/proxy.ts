@@ -33,7 +33,8 @@ export async function proxy(request: NextRequest) {
   if (!signedIn && PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`))) {
     return redirect(`/login?next=${encodeURIComponent(pathname + search)}`);
   }
-  if (signedIn && (pathname === "/" || AUTH_PAGES.includes(pathname))) {
+  // The landing page stays reachable when signed in; only the auth pages bounce to the app.
+  if (signedIn && AUTH_PAGES.includes(pathname)) {
     return redirect(safeNext(request.nextUrl.searchParams.get("next")));
   }
   return response;

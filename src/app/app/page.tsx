@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AppFooter } from "@/components/app-footer";
 import { AppHeader } from "@/components/app-header";
 import { Shard } from "@/components/shard";
 import { Card, Eyebrow, Pill } from "@/components/ui";
@@ -122,6 +123,7 @@ export default async function AppHome() {
           </div>
         )}
       </main>
+      <AppFooter />
     </>
   );
 }

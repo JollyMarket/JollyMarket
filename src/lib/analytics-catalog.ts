@@ -4,7 +4,7 @@
  * Props never carry PII or user content: no emails, names, titles or free text.
  */
 export interface EventProps {
-  landing_cta_clicked: { cta: "nav_signin" | "nav_signup" | "hero_create" | "hero_invite" };
+  landing_cta_clicked: { cta: "nav_signin" | "nav_signup" | "hero_create" | "hero_invite" | "closing_create" };
   signup_completed: { via_invite: boolean };
   signup_failed: { via_invite: boolean };
   login_completed: { method: "password" };
