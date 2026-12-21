@@ -12,7 +12,7 @@ interface MakerCandidate {
   userId: string;
   name: string;
   /** Live grant, if any; `expiresAt: null` = permanent. */
-  grant: { expiresAt: string | null } | null;
+  grant: { expiresAt: string | null; canResolve: boolean } | null;
 }
 
 const DURATIONS = [
@@ -28,7 +28,8 @@ export function MarketMakersPanel({ jollyId, members }: { jollyId: string; membe
     <Card className="p-5">
       <h2 className="font-display text-xl font-semibold">Market makers</h2>
       <p className="mt-1 text-sm text-muted">
-        Market makers can create markets. As the creator you&apos;re always one; appoint others for good or for a while.
+        Market makers can create markets. Tick &ldquo;can resolve&rdquo; to also let them settle the markets they wrote, on the web or
+        through an agent key.
       </p>
       {members.length ? (
         <ul className="mt-4 divide-y divide-line">
@@ -47,10 +48,12 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]["value"]>("permanent");
+  const [canResolve, setCanResolve] = useState(member.grant?.canResolve ?? false);
   const [busy, setBusy] = useState<"grant" | "revoke" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const disabled = busy !== null || refreshing;
   const selectId = `mm-duration-${member.userId}`;
+  const resolveId = `mm-resolve-${member.userId}`;
 
   async function run(action: "grant" | "revoke") {
     setBusy(action);
@@ -63,6 +66,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
             p_jolly: jollyId,
             p_user: member.userId,
             p_expires_at: days === null ? undefined : new Date(Date.now() + days * 86_400_000).toISOString(),
+            p_can_resolve: canResolve,
           })
         : await supabase.rpc("revoke_market_maker", { p_jolly: jollyId, p_user: member.userId });
     setBusy(null);
@@ -70,7 +74,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
       setError(friendlyError(error));
       return;
     }
-    if (action === "grant") track("market_maker_granted", { duration });
+    if (action === "grant") track("market_maker_granted", { duration, can_resolve: canResolve });
     startTransition(() => router.refresh());
   }
 
@@ -89,6 +93,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
             ) : (
               "Market maker · permanent"
             )}
+            {member.grant?.canResolve ? " · can resolve" : null}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -123,6 +128,17 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
           ) : null}
         </div>
       </div>
+      <label htmlFor={resolveId} className="mt-2 flex w-fit items-center gap-2 text-sm">
+        <input
+          id={resolveId}
+          type="checkbox"
+          checked={canResolve}
+          onChange={(e) => setCanResolve(e.target.checked)}
+          disabled={disabled}
+          className="h-4 w-4 accent-pine"
+        />
+        Can resolve their own markets
+      </label>
       {error ? (
         <div className="mt-2">
           <Alert>{error}</Alert>

@@ -60,7 +60,7 @@ describe("board selectors", () => {
     s = boardReducer(s, { table: "markets", row: market({ status: "resolved" }) });
     s = boardReducer(s, {
       table: "resolutions",
-      row: { market_id: "m1", winning_outcome_id: "yes", writeup_md: "", resolved_by: "u1", resolved_at: "2026-12-03T00:00:00Z" },
+      row: { market_id: "m1", winning_outcome_id: "yes", writeup_md: "", resolved_by: "u1", resolved_at: "2026-12-03T00:00:00Z", agent_key_id: null },
     });
     expect(marketPrices(s, "m1")).toEqual([1, 0]);
     expect(worth(s, "u2")).toBe(94.5);

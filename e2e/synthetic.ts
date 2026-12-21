@@ -519,6 +519,8 @@ async function runScenario(cfg: Config): Promise<number> {
         const row = owner.page.locator("li", { hasText: alice.displayName }).filter({ has: owner.page.locator("select") });
         h.check("alice appear in market-maker panel", await row.count(), 1);
         await row.locator("select").selectOption("7d");
+        // S20 has Alice resolve her own market, which needs the grant's "can resolve" flag.
+        await row.getByLabel("Can resolve their own markets").check();
         const tr = tracking(owner.page, "market_maker_granted");
         await row.getByRole("button", { name: "Grant", exact: true }).click();
         await owner.page.waitForFunction((sel) => [...document.querySelectorAll("li")].some((li) => li.textContent?.includes(sel) && li.textContent.includes("Market maker until")), alice.displayName, { timeout: 30_000 });
@@ -530,6 +532,7 @@ async function runScenario(cfg: Config): Promise<number> {
         const days = (live[0].expires_at!.getTime() - Date.now()) / 86_400_000;
         h.check("grant expires in ~7 days", days > 6.9 && days < 7.1, true);
         h.check("grant granted_by owner", live[0].granted_by, await uid("owner"));
+        h.check("grant can_resolve", live[0].can_resolve, true);
 
         await bob.page.goto(`/j/${jollyId()}/new`, { waitUntil: "domcontentloaded" });
         await bob.page.getByRole("heading", { name: "Market makers only" }).waitFor({ timeout: 60_000 });

@@ -9,14 +9,9 @@ import { friendlyError } from "@/lib/errors";
 import { formatChance } from "@/lib/format";
 import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
+import { EVIDENCE_CONTENT_TYPES, MAX_EVIDENCE_BYTES, evidencePath, sha256Hex } from "@shared/evidence";
 
-const MAX_BYTES = 10 * 1024 * 1024;
-const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain";
-
-async function sha256Hex(file: File): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+const ACCEPT = EVIDENCE_CONTENT_TYPES.join(",");
 
 interface Props {
   jollyId: string;
@@ -46,13 +41,12 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
         setError(`${file.name} is empty.`);
         continue;
       }
-      if (file.size > MAX_BYTES) {
+      if (file.size > MAX_EVIDENCE_BYTES) {
         setError(`${file.name} is over 10 MB.`);
         continue;
       }
-      const safe = file.name.replace(/[^\w.-]+/g, "_").slice(-80) || "file";
-      const path = `${jollyId}/${marketId}/${crypto.randomUUID()}-${safe}`;
-      const hash = await sha256Hex(file);
+      const path = evidencePath(jollyId, marketId, crypto.randomUUID(), file.name);
+      const hash = await sha256Hex(await file.arrayBuffer());
       const up = await supabase.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
       if (up.error) {
         setError(`${file.name}: ${up.error.message}`);
@@ -86,6 +80,8 @@ export function ResolveForm({ jollyId, marketId, outcomes, initialEvidence }: Pr
           size_bytes: file.size,
           sha256: hash,
           created_at: new Date().toISOString(),
+          source_url: null,
+          agent_key_id: null,
         },
       ]);
     }

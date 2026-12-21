@@ -23,7 +23,7 @@ export interface EventProps {
   evidence_uploaded: { kind: "image" | "pdf" | "text" | "other"; size_kb: number };
   market_resolved: { evidence_count: number; has_writeup: boolean };
   market_cancelled: { has_reason: boolean };
-  market_maker_granted: { duration: "permanent" | "1d" | "7d" | "30d" };
+  market_maker_granted: { duration: "permanent" | "1d" | "7d" | "30d"; can_resolve: boolean };
   standings_viewed: { period: "24h" | "7d"; members: number };
   rank_toast_shown: { direction: "up" | "down" };
 }

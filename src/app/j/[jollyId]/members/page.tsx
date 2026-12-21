@@ -3,7 +3,9 @@ import { Card } from "@/components/ui";
 import { formatTokens } from "@/lib/format";
 import { identityName } from "@/lib/identity";
 import { loadJollyShell } from "@/lib/jolly-shell";
+import { SUPABASE_URL } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { AgentKeysPanel, type AgentKeyRow, type AgentKeyStatus } from "./agent-keys-panel";
 import { InvitePanel, type InviteRow, type InviteStatus } from "./invite-panel";
 import { LocalDate } from "./local-date";
 import { MarketMakersPanel } from "./market-makers-panel";
@@ -14,10 +16,11 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
   const { jollyId } = await params;
   const shell = await loadJollyShell(jollyId);
   const isOwner = shell.role === "owner";
+  const showSide = isOwner || shell.canResolveOwn;
   const supabase = await createClient();
   const now = new Date();
 
-  const [{ data: memberships }, { data: grants }, { data: invites }] = await Promise.all([
+  const [{ data: memberships }, { data: grants }, { data: invites }, { data: keys }] = await Promise.all([
     supabase
       .from("memberships")
       .select("user_id, role, accounts(balance), profiles(username, display_name)")
@@ -25,7 +28,7 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
       .order("joined_at"),
     supabase
       .from("market_maker_grants")
-      .select("user_id, expires_at")
+      .select("user_id, expires_at, can_resolve")
       .eq("jolly_id", jollyId)
       .is("revoked_at", null)
       .or(`expires_at.is.null,expires_at.gt.${now.toISOString()}`),
@@ -36,9 +39,17 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
           .eq("jolly_id", jollyId)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
+    // Explicit columns: key_hash isn't granted to clients. RLS returns your own keys, or all for the owner.
+    shell.canResolveOwn
+      ? supabase
+          .from("agent_keys")
+          .select("id, user_id, name, key_prefix, expires_at, revoked_at, last_used_at, created_at")
+          .eq("jolly_id", jollyId)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: null }),
   ]);
 
-  const liveGrant = new Map((grants ?? []).map((g) => [g.user_id, { expiresAt: g.expires_at }]));
+  const liveGrant = new Map((grants ?? []).map((g) => [g.user_id, { expiresAt: g.expires_at, canResolve: g.can_resolve }]));
   const members = (memberships ?? []).map((m) => ({
     userId: m.user_id,
     name: identityName({ displayName: m.profiles?.display_name, username: m.profiles?.username }),
@@ -57,8 +68,21 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
     status: inviteStatus(i, now),
   }));
 
+  const names = new Map(members.map((m) => [m.userId, m.name]));
+  const keyRows: AgentKeyRow[] = (keys ?? []).map((k) => ({
+    id: k.id,
+    userId: k.user_id,
+    holder: names.get(k.user_id) ?? "Former member",
+    name: k.name,
+    keyPrefix: k.key_prefix,
+    expiresAt: k.expires_at,
+    revokedAt: k.revoked_at,
+    lastUsedAt: k.last_used_at,
+    status: agentKeyStatus(k, now),
+  }));
+
   return (
-    <div className={isOwner ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]" : "mx-auto max-w-3xl"}>
+    <div className={showSide ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]" : "mx-auto max-w-3xl"}>
       <section aria-labelledby="members-heading">
         <div className="flex items-baseline justify-between gap-3">
           <h1 id="members-heading" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -117,14 +141,25 @@ export default async function MembersPage({ params }: PageProps<"/j/[jollyId]/me
         <p className="mt-3 text-xs text-muted">Balances are cash on hand; open positions aren&apos;t counted until markets settle.</p>
       </section>
 
-      {isOwner ? (
+      {showSide ? (
         <div className="flex flex-col gap-6">
-          <InvitePanel jollyId={jollyId} invites={inviteRows} full={members.length >= shell.jolly.memberCap} />
-          <MarketMakersPanel
+          {isOwner ? (
+            <>
+              <InvitePanel jollyId={jollyId} invites={inviteRows} full={members.length >= shell.jolly.memberCap} />
+              <MarketMakersPanel
+                jollyId={jollyId}
+                members={members
+                  .filter((m) => !m.isCreator)
+                  .map((m) => ({ userId: m.userId, name: m.name, grant: m.grant }))}
+              />
+            </>
+          ) : null}
+          <AgentKeysPanel
             jollyId={jollyId}
-            members={members
-              .filter((m) => !m.isCreator)
-              .map((m) => ({ userId: m.userId, name: m.name, grant: m.grant }))}
+            isOwner={isOwner}
+            meId={shell.userId}
+            mcpUrl={`${SUPABASE_URL}/functions/v1/mcp`}
+            keys={keyRows}
           />
         </div>
       ) : null}
@@ -139,5 +174,11 @@ function inviteStatus(
   if (i.revoked_at) return "revoked";
   if (i.expires_at && new Date(i.expires_at) <= now) return "expired";
   if (i.max_uses !== null && i.use_count >= i.max_uses) return "used up";
+  return "active";
+}
+
+function agentKeyStatus(k: { revoked_at: string | null; expires_at: string }, now: Date): AgentKeyStatus {
+  if (k.revoked_at) return "revoked";
+  if (new Date(k.expires_at) <= now) return "expired";
   return "active";
 }

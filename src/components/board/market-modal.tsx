@@ -79,7 +79,7 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
     let cancelled = false;
     void createClient()
       .from("resolution_evidence")
-      .select("id, storage_path, file_name, content_type, size_bytes, sha256, created_at")
+      .select("id, storage_path, file_name, content_type, size_bytes, sha256, created_at, source_url, agent_key_id")
       .eq("market_id", market.id)
       .order("created_at")
       .then(({ data }) => {
@@ -168,6 +168,7 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
               <section className="rounded-2xl border border-pine/30 bg-pine-soft p-4">
                 <p className="font-semibold text-pine">
                   ✓ Resolved {winner.label} · {formatRelative(resolution.resolved_at, now)} by {name(resolution.resolved_by)}
+                  {resolution.agent_key_id ? " (via agent)" : null}
                 </p>
                 {resolution.writeup_md ? (
                   <div className="mt-3">

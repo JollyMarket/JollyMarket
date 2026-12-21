@@ -197,8 +197,8 @@ export class JollyQueries {
   }
 
   grants(jollyId: string, userId: string) {
-    return this.db.rows<{ expires_at: Date | null; revoked_at: Date | null; granted_by: string }>(
-      "select expires_at, revoked_at, granted_by from public.market_maker_grants where jolly_id = $1 and user_id = $2 order by created_at",
+    return this.db.rows<{ expires_at: Date | null; revoked_at: Date | null; granted_by: string; can_resolve: boolean }>(
+      "select expires_at, revoked_at, granted_by, can_resolve from public.market_maker_grants where jolly_id = $1 and user_id = $2 order by created_at",
       [jollyId, userId],
     );
   }
