@@ -33,7 +33,8 @@ const INSTRUCTIONS =
   "research the question from reliable sources → capture evidence (screenshots/PDFs/text of the sources) and " +
   "attach it with begin_evidence_upload + finish_evidence_upload (files on disk) or upload_evidence (≤2 MB inline) → " +
   "resolve_market with a markdown write-up that cites the sources. Resolution pays out immediately and cannot be " +
-  "undone; if the answer is not clear-cut, stop and tell the user instead of resolving.";
+  "undone; if the answer is not clear-cut, stop and tell the user instead of resolving. " +
+  "list_closed_markets lists markets that are already settled or cancelled.";
 
 /** An expected, caller-facing failure (JMxxx code), shaped like a PostgREST error for describeRpcError. */
 class AgentError extends Error {
@@ -68,6 +69,19 @@ interface AgentMarketDetail extends AgentMarket {
   can_resolve: boolean;
   evidence_count: number;
   resolution: { winning_outcome_id: string } | null;
+}
+
+interface AgentClosedMarket extends AgentMarket {
+  status: "resolved" | "cancelled";
+  cancel_reason: string | null;
+  resolution: {
+    winning_outcome_id: string;
+    winning_outcome_label: string;
+    writeup_md: string;
+    resolved_at: string;
+    resolved_by: string;
+    via_agent: boolean;
+  } | null;
 }
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -161,6 +175,19 @@ function buildServer(keyHash: string, jollyId: string): McpServer {
     () =>
       tool("list_resolvable_markets", async () =>
         (await callRpc<AgentMarket[]>("agent_list_markets", { p_key_hash: keyHash })).map(withPrices)),
+  );
+
+  server.registerTool(
+    "list_closed_markets",
+    {
+      description:
+        "Lists the markets in this Jolly that are no longer open (resolved and cancelled), with outcome " +
+        "prices, status, and the resolution or cancel reason.",
+      annotations: { readOnlyHint: true },
+    },
+    () =>
+      tool("list_closed_markets", async () =>
+        (await callRpc<AgentClosedMarket[]>("agent_list_closed_markets", { p_key_hash: keyHash })).map(withPrices)),
   );
 
   server.registerTool(
