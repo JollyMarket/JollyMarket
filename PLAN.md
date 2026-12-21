@@ -24,6 +24,10 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 14 | CI/CD for migrations + Edge Functions, drift check (ADR-021) | `ci/deploy-migrations` | in review; needs `SUPABASE_DB_PASSWORD` + `SUPABASE_ACCESS_TOKEN` repo secrets |
 | 15 | Agent resolution over MCP, backend: grant flag, agent keys, `agent_*` RPCs, `mcp` Edge Function (ADR-022) | `feat/agent-resolution-backend` | in review |
 | 16 | Agent resolution over MCP, web UI: "can resolve" grants, agent keys panel, provenance | `feat/agent-resolution-ui` | after #15 is deployed |
+| 17 | Design refresh A: tokens, brand/data color split, components, `/design` (ADR-023) | `ui/design-foundations` | in review (#28) |
+| 18 | Design refresh B: new home page, animated sample market, landing reachable when signed in | `ui/home-refresh` | planned |
+| 19 | Design refresh C: About as build write-up, auth polish, invite previews, mobile | `ui/supporting-pages` | planned |
+| 20 | Design refresh E: signed-in app audit and pass | `ui/app-pass` | planned |
 
 ## Feature: Standings
 
@@ -133,6 +137,14 @@ Owners want an AI agent to settle markets: research, capture evidence, write up 
 - **Agent-only guards:** `agent_resolve_market` requires at least one evidence item and a non-blank write-up. Resolution pays out immediately (no review step).
 - **Provenance:** `resolutions.agent_key_id` and `resolution_evidence.agent_key_id` / `source_url` record which key acted and what page the evidence captures.
 - **Rollout:** backend first (this schema is backward-compatible with the live web app), UI second, because Vercel deploys independently of migrations (ADR-021).
+
+### ADR-023 — One token file; brand color and data color never mix
+The Dec 2026 design brief found Christmas green and red doing double duty as brand decoration and as YES/NO, three label styles, and one-off values on every page. Now:
+- **Tokens:** `src/app/tokens.css` holds every color, radius, shadow and type size. Tailwind's default color, radius, shadow and text scales are reset, so only tokens generate utilities. `npm run check:tokens` (CI) fails on raw hex, color functions, arbitrary visual values, px/rem arbitrary lengths and retired names anywhere else in `src/`. `src/lib/brand-colors.ts` mirrors the few hex values non-CSS renderers need (theme-color, OG images); the check verifies the mirror matches.
+- **Color families:** brand (ink, cream, paper, gold, deep cranberry, logo evergreen) for chrome and decoration; data (`market-yes/no`, `delta-up/down`) only on prices, probability bars, deltas and Yes/No. Primary buttons are ink. Errors and destructive actions use deep cranberry, which is darker than `market-no`. Data colors never change with the season; seasonal garnish lives in the `--seasonal-*` block.
+- **Numbers:** Fraunces has no tabular figures (its only OpenType features are `case`, `liga`, `rvrn`, `ss01`), so the brief's "display serif with tabular figures" can't be met. Owner's call: `num` (Inter tabular) for columns and anything that changes in place; `num-display` (Fraunces) for standalone, static figures such as hero stats and rank.
+- **Components:** `Button`/`buttonClass` (one radius, 44px touch targets), `Card` (one border, no shadow; `shadow-pop` only for floating layers), `Eyebrow` (the one small-label style), `Pill`, `Avatar`, `EmptyState`, `MarketCard`, `StandingsRow`. Pages pass layout classes only. The shard motif from the logo (`src/components/shard.tsx`) is the one ornament: leader badge, empty states, seasonal band.
+- **Reference:** `/design` renders every token and component state; it is unlinked and `noindex`.
 
 ## Open items
 - OAuth credentials (Google, GitHub, Apple, Microsoft) — owner.

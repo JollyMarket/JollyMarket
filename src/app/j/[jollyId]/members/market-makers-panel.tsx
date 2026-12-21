@@ -26,8 +26,8 @@ const DURATIONS = [
 export function MarketMakersPanel({ jollyId, members }: { jollyId: string; members: MakerCandidate[] }) {
   return (
     <Card className="p-5">
-      <h2 className="font-display text-xl font-semibold">Market makers</h2>
-      <p className="mt-1 text-sm text-muted">
+      <h2 className="heading text-title">Market makers</h2>
+      <p className="mt-1 text-small text-muted">
         Market makers can create markets. As the creator you&apos;re always one; appoint others for good or for a while.
       </p>
       {members.length ? (
@@ -37,7 +37,7 @@ export function MarketMakersPanel({ jollyId, members }: { jollyId: string; membe
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-sm text-muted">Invite people first — then you can appoint them here.</p>
+        <p className="mt-4 text-small text-muted">Invite people first — then you can appoint them here.</p>
       )}
     </Card>
   );
@@ -79,7 +79,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="truncate font-semibold">{member.name}</p>
-          <p className="text-xs text-muted">
+          <p className="text-caption text-muted">
             {!member.grant ? (
               "Not a market maker"
             ) : member.grant.expiresAt ? (
@@ -100,7 +100,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
             value={duration}
             onChange={(e) => setDuration(e.target.value as typeof duration)}
             disabled={disabled}
-            className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink outline-none ring-gold/40 focus:border-gold focus:ring-2 sm:flex-none"
+            className="min-w-0 flex-1 rounded-chip border border-line bg-surface px-2 py-1.5 text-small text-ink focus:border-ink sm:flex-none"
           >
             {DURATIONS.map((d) => (
               <option key={d.value} value={d.value}>
@@ -108,7 +108,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
               </option>
             ))}
           </select>
-          <Button type="button" variant="secondary" className="px-3 py-1.5" disabled={disabled} onClick={() => run("grant")}>
+          <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => run("grant")}>
             {busy === "grant" ? "Saving…" : member.grant ? "Update" : "Grant"}
           </Button>
           {member.grant ? (
@@ -116,7 +116,7 @@ function MakerRow({ jollyId, member }: { jollyId: string; member: MakerCandidate
               type="button"
               onClick={() => run("revoke")}
               disabled={disabled}
-              className="rounded-lg px-2 py-1.5 text-sm font-semibold text-cranberry hover:bg-cranberry-soft disabled:opacity-50"
+              className="min-h-9 rounded-chip px-2.5 text-small font-semibold text-cranberry-deep hover:bg-surface-2 disabled:opacity-50"
             >
               {busy === "revoke" ? "Revoking…" : "Revoke"}
             </button>

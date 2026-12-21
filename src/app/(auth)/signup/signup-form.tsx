@@ -51,8 +51,8 @@ export function SignupForm({ next }: { next: string }) {
 
   return (
     <Card className="p-6">
-      <h1 className="font-display text-2xl font-semibold">{joining ? "Join the Jolly" : "Create your account"}</h1>
-      <p className="mt-1 text-sm text-muted">
+      <h1 className="heading text-display-3">{joining ? "Join the Jolly" : "Create your account"}</h1>
+      <p className="mt-1 text-small text-muted">
         {joining ? "Make an account to accept your invite." : "Start a Jolly and invite your people."}
       </p>
       <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-4">
@@ -73,7 +73,7 @@ export function SignupForm({ next }: { next: string }) {
           Create account
         </Button>
       </form>
-      <p className="mt-5 text-sm text-muted">
+      <p className="mt-5 text-small text-muted">
         Already have an account?{" "}
         <Link className="underline" href={`/login?next=${encodeURIComponent(next)}`}>
           Sign in

@@ -48,8 +48,8 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
 
   return (
     <Card className="p-6">
-      <h1 className="font-display text-2xl font-semibold">Welcome back</h1>
-      <div className="mt-4 grid grid-cols-2 rounded-xl bg-surface-2 p-1 text-sm" role="group" aria-label="Sign-in method">
+      <h1 className="heading text-display-3">Welcome back</h1>
+      <div className="mt-4 grid grid-cols-2 rounded-control bg-surface-2 p-1 text-small" role="group" aria-label="Sign-in method">
         {(["password", "link"] as const).map((m) => (
           <button
             key={m}
@@ -60,7 +60,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
               setSent(false);
               setError(null);
             }}
-            className={`rounded-lg py-1.5 font-medium ${mode === m ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
+            className={`rounded-chip py-1.5 font-medium ${mode === m ? "bg-surface text-ink" : "text-muted"}`}
           >
             {m === "password" ? "Password" : "Email link"}
           </button>
@@ -82,7 +82,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
           </Button>
         </form>
       )}
-      <div className="mt-5 flex justify-between text-sm text-muted">
+      <div className="mt-5 flex justify-between text-small text-muted">
         <Link className="underline" href={`/signup?next=${encodeURIComponent(next)}`}>
           Create an account
         </Link>

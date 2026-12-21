@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button, Card, inputClass } from "@/components/ui";
 import { friendlyError } from "@/lib/errors";
 import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
@@ -26,16 +26,13 @@ const EXPIRY = [
 ] as const;
 
 const STATUS_CLASS: Record<InviteStatus, string> = {
-  active: "bg-pine-soft text-pine",
+  active: "bg-gold/15 text-ink",
   expired: "bg-surface-2 text-muted",
-  revoked: "bg-cranberry-soft text-cranberry",
+  revoked: "bg-surface-2 text-cranberry-deep",
   "used up": "bg-surface-2 text-muted",
 };
 
 const subscribe = () => () => {};
-
-const selectClass =
-  "rounded-xl border border-line bg-surface px-3 py-2.5 text-base text-ink outline-none ring-gold/40 focus:border-gold focus:ring-2";
 
 /** Owner-only: create, copy and revoke invite links. */
 export function InvitePanel({ jollyId, invites, full }: { jollyId: string; invites: InviteRow[]; full: boolean }) {
@@ -78,8 +75,8 @@ export function InvitePanel({ jollyId, invites, full }: { jollyId: string; invit
 
   return (
     <Card className="p-5">
-      <h2 className="font-display text-xl font-semibold">Invite links</h2>
-      <p className="mt-1 text-sm text-muted">Anyone with an active link can join. Everyone starts with 100 tokens.</p>
+      <h2 className="heading text-title">Invite links</h2>
+      <p className="mt-1 text-small text-muted">Anyone with an active link can join. Everyone starts with 100 tokens.</p>
       {full ? (
         <div className="mt-3">
           <Alert tone="info">Your Jolly is full — links won&apos;t let anyone else in.</Alert>
@@ -87,9 +84,9 @@ export function InvitePanel({ jollyId, invites, full }: { jollyId: string; invit
       ) : null}
 
       <form onSubmit={create} className="mt-4 grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1.5 text-sm">
+        <label className="flex flex-col gap-1.5 text-small">
           <span className="font-medium">Expires</span>
-          <select name="expiry" defaultValue="7d" className={selectClass}>
+          <select name="expiry" defaultValue="7d" className={inputClass}>
             {EXPIRY.map((x) => (
               <option key={x.value} value={x.value}>
                 {x.label}
@@ -97,7 +94,7 @@ export function InvitePanel({ jollyId, invites, full }: { jollyId: string; invit
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1.5 text-sm">
+        <label className="flex flex-col gap-1.5 text-small">
           <span className="font-medium">Max uses</span>
           <input
             name="max_uses"
@@ -106,7 +103,7 @@ export function InvitePanel({ jollyId, invites, full }: { jollyId: string; invit
             min={1}
             step={1}
             placeholder="Unlimited"
-            className={`${selectClass} min-w-0 placeholder:text-muted`}
+            className={`min-w-0 ${inputClass}`}
           />
         </label>
         {error ? (
@@ -126,15 +123,15 @@ export function InvitePanel({ jollyId, invites, full }: { jollyId: string; invit
           ))}
         </ul>
       ) : (
-        <p className="mt-5 text-sm text-muted">No active links yet.</p>
+        <p className="mt-5 text-small text-muted">No active links yet.</p>
       )}
 
       {past.length ? (
         <details className="mt-5">
-          <summary className="cursor-pointer text-sm font-medium text-muted hover:text-ink">Past links ({past.length})</summary>
+          <summary className="cursor-pointer text-small font-medium text-muted hover:text-ink">Past links ({past.length})</summary>
           <ul className="mt-3 flex flex-col gap-2">
             {past.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2 text-sm">
+              <li key={i.id} className="flex items-center justify-between gap-3 rounded-control bg-surface-2 px-3 py-2 text-small">
                 <span className="num truncate text-muted">/invite/{i.code}</span>
                 <span className="flex shrink-0 items-center gap-2">
                   <Uses invite={i} />
@@ -180,14 +177,14 @@ function InviteItem({ invite, url }: { invite: InviteRow; url: string }) {
   }
 
   return (
-    <li className="rounded-xl border border-line p-3">
+    <li className="rounded-control border border-line p-3">
       <div className="flex gap-2">
         <input
           readOnly
           value={url}
           aria-label="Invite link"
           onFocus={(e) => e.currentTarget.select()}
-          className="num min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm text-ink outline-none focus:border-gold"
+          className="num min-w-0 flex-1 rounded-chip border border-line bg-surface-2 px-2.5 py-2 text-small text-ink focus:border-ink"
         />
         <Button type="button" variant="secondary" className="px-3 py-2" onClick={copy}>
           {copied ? "Copied" : "Copy"}
@@ -196,7 +193,7 @@ function InviteItem({ invite, url }: { invite: InviteRow; url: string }) {
           {copied ? "Invite link copied" : ""}
         </span>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-muted">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <StatusBadge status={invite.status} />
           <Uses invite={invite} />
@@ -213,7 +210,7 @@ function InviteItem({ invite, url }: { invite: InviteRow; url: string }) {
           type="button"
           onClick={revoke}
           disabled={busy || refreshing}
-          className="rounded-lg px-2 py-1 font-semibold text-cranberry hover:bg-cranberry-soft disabled:opacity-50"
+          className="min-h-9 rounded-chip px-2.5 font-semibold text-cranberry-deep hover:bg-surface-2 disabled:opacity-50"
         >
           {busy ? "Revoking…" : "Revoke"}
         </button>
@@ -229,7 +226,7 @@ function InviteItem({ invite, url }: { invite: InviteRow; url: string }) {
 
 function Uses({ invite }: { invite: InviteRow }) {
   return (
-    <span className="num text-xs text-muted">
+    <span className="num text-caption text-muted">
       {invite.useCount}
       {invite.maxUses !== null ? ` / ${invite.maxUses}` : ""} used
     </span>
@@ -237,5 +234,5 @@ function Uses({ invite }: { invite: InviteRow }) {
 }
 
 function StatusBadge({ status }: { status: InviteStatus }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STATUS_CLASS[status]}`}>{status}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-caption font-medium capitalize ${STATUS_CLASS[status]}`}>{status}</span>;
 }
