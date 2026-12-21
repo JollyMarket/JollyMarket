@@ -139,14 +139,18 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
               role="radio"
               aria-checked={selected}
               onClick={() => setIdx(i)}
-              className={`flex min-h-11 items-center justify-between rounded-control px-3 text-small font-semibold transition-colors ${
-                selected
-                  ? no
-                    ? "bg-market-no text-on-market-no"
-                    : "bg-market-yes text-on-market-yes"
-                  : no
-                    ? "bg-market-no-soft text-market-no"
-                    : "bg-market-yes-soft text-market-yes"
+              className={`flex min-h-11 items-center justify-between rounded-control border px-3 text-small font-semibold transition-colors ${
+                binary
+                  ? selected
+                    ? no
+                      ? "border-market-no bg-market-no text-on-market-no"
+                      : "border-market-yes bg-market-yes text-on-market-yes"
+                    : no
+                      ? "border-transparent bg-market-no-soft text-market-no"
+                      : "border-transparent bg-market-yes-soft text-market-yes"
+                  : selected
+                    ? "border-ink bg-ink text-bg"
+                    : "border-line bg-surface hover:bg-surface-2"
               }`}
             >
               <span className="truncate">{o.label}</span>
@@ -223,7 +227,7 @@ export function TradePanel({ market, outcomes, prices, held, balance, initialOut
         type="button"
         disabled={!quote || busy}
         onClick={submit}
-        className={buttonClass(binary && idx === 1 ? "no" : "yes", { size: "lg", className: "mt-4 w-full" })}
+        className={buttonClass(binary ? (idx === 1 ? "no" : "yes") : "primary", { size: "lg", className: "mt-4 w-full" })}
       >
         {busy ? "Placing…" : `${side === "buy" ? "Buy" : "Sell"} ${outcomes[idx].label}`}
       </button>

@@ -46,7 +46,7 @@ export function MarketTile({
       }
     >
       {market.status === "resolved" && winner ? (
-        <Pill tone={binary && winner.position === 1 ? "no" : "yes"} className="text-small">
+        <Pill tone={binary ? (winner.position === 1 ? "no" : "yes") : "neutral"} className="text-small">
           <span aria-hidden>✓</span> Resolved: {winner.label}
         </Pill>
       ) : market.status === "cancelled" ? (
@@ -84,7 +84,7 @@ export function MarketTile({
                   type="button"
                   disabled={!tradable}
                   onClick={() => onOpen(market.id, o.id)}
-                  className="min-h-9 rounded-chip bg-market-yes-soft px-2.5 text-caption font-semibold text-market-yes transition-colors hover:bg-market-yes hover:text-on-market-yes disabled:opacity-60"
+                  className="min-h-9 rounded-chip border border-line bg-surface px-2.5 text-caption font-semibold text-ink transition-colors hover:bg-surface-2 disabled:opacity-60"
                 >
                   Buy
                 </button>

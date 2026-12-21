@@ -168,7 +168,7 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
             {resolution && winner ? (
               <section className="rounded-card border border-line bg-surface p-4">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
-                  <Pill tone={outs.length === 2 && winner.position === 1 ? "no" : "yes"} className="text-small">
+                  <Pill tone={outs.length === 2 ? (winner.position === 1 ? "no" : "yes") : "neutral"} className="text-small">
                     <span aria-hidden>✓</span> Resolved {winner.label}
                   </Pill>
                   <span className="text-small font-normal text-muted">
@@ -247,7 +247,7 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
                     .filter((h) => h.rows.length)
                     .map((h) => (
                       <div key={h.outcome.id} className="rounded-card border border-line bg-surface p-3 text-small">
-                        <p className={`text-label font-semibold ${outs.length === 2 && h.outcome.position === 1 ? "text-market-no" : "text-market-yes"}`}>
+                        <p className={`text-label font-semibold ${outs.length === 2 ? (h.outcome.position === 1 ? "text-market-no" : "text-market-yes") : "text-ink"}`}>
                           {h.outcome.label}
                         </p>
                         <ul className="mt-1.5 space-y-1">
@@ -283,7 +283,9 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
                           <span className="font-medium">{name(t.user_id)}</span>{" "}
                           <span className="text-muted">{t.side === "buy" ? "bought" : "sold"}</span>{" "}
                           <span className="num">{formatShares(t.qty)}</span>{" "}
-                          <span className={o?.position === 1 && outs.length === 2 ? "text-market-no" : "text-market-yes"}>{o?.label}</span>
+                          <span className={outs.length === 2 ? (o?.position === 1 ? "text-market-no" : "text-market-yes") : "font-medium text-ink"}>
+                            {o?.label}
+                          </span>
                         </span>
                         <span className="num text-muted">{formatTokens(Math.abs(t.cost))}</span>
                         <span className="w-20 text-right text-caption text-muted">{formatRelative(t.created_at, now)}</span>
