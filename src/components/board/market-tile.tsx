@@ -84,7 +84,7 @@ export function MarketTile({
                   type="button"
                   disabled={!tradable}
                   onClick={() => onOpen(market.id, o.id)}
-                  className="min-h-9 rounded-chip border border-line bg-surface px-2.5 text-caption font-semibold text-ink transition-colors hover:bg-surface-2 disabled:opacity-60"
+                  className="min-h-11 rounded-chip border border-line bg-surface px-2.5 text-caption font-semibold text-ink transition-colors hover:bg-surface-2 disabled:opacity-60 sm:min-h-9"
                 >
                   Buy
                 </button>

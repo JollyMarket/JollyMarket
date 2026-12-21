@@ -210,7 +210,7 @@ function InviteItem({ invite, url }: { invite: InviteRow; url: string }) {
           type="button"
           onClick={revoke}
           disabled={busy || refreshing}
-          className="min-h-9 rounded-chip px-2.5 font-semibold text-cranberry-deep hover:bg-surface-2 disabled:opacity-50"
+          className="min-h-11 rounded-chip px-2.5 font-semibold text-cranberry-deep hover:bg-surface-2 disabled:opacity-50 sm:min-h-9"
         >
           {busy ? "Revoking…" : "Revoke"}
         </button>

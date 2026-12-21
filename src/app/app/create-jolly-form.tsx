@@ -61,7 +61,7 @@ export function CreateJollyForm() {
       </label>
       {error ? <Alert>{error}</Alert> : null}
       <Button type="submit" disabled={busy}>
-        {busy ? "Creating…" : "Create Jolly"}
+        {busy ? "Starting…" : "Start a Jolly"}
       </Button>
       <p className="text-caption text-muted">You&apos;ll start with 100 tokens and be the Jolly&apos;s first market maker.</p>
     </form>

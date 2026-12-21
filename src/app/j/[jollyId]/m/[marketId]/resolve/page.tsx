@@ -48,10 +48,10 @@ export default async function ResolvePage({ params }: PageProps<"/j/[jollyId]/m/
   );
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={back} className="text-small text-muted hover:text-ink">
+      <Link href={back} className="inline-flex min-h-11 items-center text-small text-muted hover:text-ink sm:min-h-0">
         ← Back to the market
       </Link>
-      <h1 className="mt-2 heading text-display-2">Resolve: {market.title}</h1>
+      <h1 className="mt-2 heading text-display-3 sm:text-display-2">Resolve: {market.title}</h1>
       {market.description ? <p className="mt-2 whitespace-pre-wrap text-small text-muted">{market.description}</p> : null}
       <ResolveForm
         jollyId={jollyId}

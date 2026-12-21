@@ -278,8 +278,8 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
                   {trades.slice(0, 30).map((t) => {
                     const o = state.outcomes[t.outcome_id];
                     return (
-                      <li key={t.id} className="flex items-center gap-2 px-4 py-2 text-small">
-                        <span className="min-w-0 flex-1 truncate">
+                      <li key={t.id} className="flex items-baseline gap-2 px-4 py-2 text-small">
+                        <span className="min-w-0 flex-1">
                           <span className="font-medium">{name(t.user_id)}</span>{" "}
                           <span className="text-muted">{t.side === "buy" ? "bought" : "sold"}</span>{" "}
                           <span className="num">{formatShares(t.qty)}</span>{" "}
@@ -287,8 +287,8 @@ export function MarketModal({ state, market, initialOutcomeId, me, now, canResol
                             {o?.label}
                           </span>
                         </span>
-                        <span className="num text-muted">{formatTokens(Math.abs(t.cost))}</span>
-                        <span className="w-20 text-right text-caption text-muted">{formatRelative(t.created_at, now)}</span>
+                        <span className="num shrink-0 text-muted">{formatTokens(Math.abs(t.cost))}</span>
+                        <span className="hidden w-20 shrink-0 text-right text-caption text-muted sm:block">{formatRelative(t.created_at, now)}</span>
                       </li>
                     );
                   })}
