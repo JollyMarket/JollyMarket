@@ -25,7 +25,7 @@ Requirements baseline: [PRD.md](PRD.md) (immutable). When a decision here diverg
 | 15 | Agent resolution over MCP, backend: grant flag, agent keys, `agent_*` RPCs, `mcp` Edge Function (ADR-022) | `feat/agent-resolution-backend` | in review |
 | 16 | Agent resolution over MCP, web UI: "can resolve" grants, agent keys panel, provenance | `feat/agent-resolution-ui` | after #15 is deployed |
 | 17 | Design refresh A: tokens, brand/data color split, components, `/design` (ADR-023) | `ui/design-foundations` | in review (#28) |
-| 18 | Design refresh B: new home page, animated sample market, landing reachable when signed in | `ui/home-refresh` | planned |
+| 18 | Design refresh B: new home page, animated sample market, landing reachable when signed in | `ui/home-refresh` | in review (#30) |
 | 19 | Design refresh C: About as build write-up, auth polish, invite previews, mobile | `ui/supporting-pages` | planned |
 | 20 | Design refresh E: signed-in app audit and pass | `ui/app-pass` | planned |
 

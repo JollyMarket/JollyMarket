@@ -3,10 +3,11 @@ import { Card } from "@/components/ui";
 import { formatChance, formatPrice } from "@/lib/format";
 
 /** "64% chance", inline. Tabular so it can change in place without shifting. */
-export function ChanceReadout({ p, className = "" }: { p: number; className?: string }) {
+export function ChanceReadout({ p, large = false, className = "" }: { p: number; large?: boolean; className?: string }) {
   return (
     <p className={className}>
-      <span className="num text-display-3 font-semibold">{formatChance(p)}</span> <span className="text-small text-muted">chance</span>
+      <span className={`num font-semibold ${large ? "text-display-1" : "text-display-3"}`}>{formatChance(p)}</span>{" "}
+      <span className={`${large ? "text-title" : "text-small"} text-muted`}>chance</span>
     </p>
   );
 }
@@ -48,9 +49,12 @@ export function MarketCard({
   onOpen,
   children,
   footer,
+  featured = false,
   className = "",
 }: {
   title: string;
+  /** The one market a page is built around: roomier, with a large readout. */
+  featured?: boolean;
   /** Small context line above the question. */
   tag?: ReactNode;
   /** YES probability for binary markets; omitted for multi-outcome or settled markets. */
@@ -62,9 +66,9 @@ export function MarketCard({
   footer?: ReactNode;
   className?: string;
 }) {
-  const heading = "line-clamp-2 min-h-[2lh] text-body font-semibold leading-snug";
+  const heading = `line-clamp-2 min-h-[2lh] font-semibold leading-snug ${featured ? "text-title" : "text-body"}`;
   return (
-    <Card as="article" className={`flex h-full flex-col p-4 ${className}`}>
+    <Card as="article" className={`flex h-full flex-col ${featured ? "p-5 sm:p-6" : "p-4"} ${className}`}>
       {tag ? <div className="mb-1.5 text-caption text-muted">{tag}</div> : null}
       <h3>
         {onOpen ? (
@@ -76,9 +80,9 @@ export function MarketCard({
         )}
       </h3>
       {chance !== undefined ? (
-        <div className="mt-3">
-          <ChanceReadout p={chance} />
-          <ChanceBar p={chance} className="mt-2" />
+        <div className={featured ? "mt-4" : "mt-3"}>
+          <ChanceReadout p={chance} large={featured} />
+          <ChanceBar p={chance} className={featured ? "mt-3" : "mt-2"} />
         </div>
       ) : null}
       <div className="mt-3 flex-1">{children}</div>
