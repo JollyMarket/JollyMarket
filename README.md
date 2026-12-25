@@ -11,7 +11,13 @@ Live at **https://jollymarket.fyi**.
 - Market makers (the Jolly creator, plus anyone they appoint) create markets.
 - Buying YES moves the YES price up; prices are probabilities.
 - Standings rank everyone by net worth (cash + open positions at current prices) — in the header, on the board, after your trades, and on a full Standings page with daily/weekly movers.
-- The Jolly creator or the market's author resolves it with a markdown write-up and timestamped, fingerprinted evidence. Winning shares pay 1 token each; ambiguous markets can be cancelled with refunds.
+- The Jolly creator, or the market's author if allowed to resolve, resolves it with a markdown write-up and timestamped, fingerprinted evidence. Winning shares pay 1 token each; ambiguous markets can be cancelled with refunds.
+
+## Agent resolution (MCP)
+
+Whoever can resolve a market can also have an AI agent do it. JollyMarket runs a remote MCP server (the `mcp` Edge Function) that lets an agent research a question, attach evidence and settle it. Create an agent key on the Jolly's Members page, which shows the command to connect your MCP client. Keys work in one Jolly only, expire within 90 days and can be revoked. Resolution pays out immediately and can't be undone.
+
+Setup and call flow: [docs/flows.md](docs/flows.md#agent-resolution-mcp). Design and auth: ADR-022 in [PLAN.md](PLAN.md).
 
 ## Stack
 
