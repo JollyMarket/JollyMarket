@@ -101,8 +101,8 @@ sequenceDiagram
   A->>F: tools/call (Bearer jm_…)
   F->>DB: agent_whoami(sha256(key))
   DB-->>F: key live? holder, jolly (else 401 JM401)
-  A->>F: list_resolvable_markets / get_market
-  F->>DB: agent_list_markets / agent_get_market
+  A->>F: list_resolvable_markets / list_closed_markets / get_market
+  F->>DB: agent_list_markets / agent_list_closed_markets / agent_get_market
   A->>F: begin_evidence_upload(market, name, type)
   F->>DB: agent_get_market (open and can_resolve?)
   F-->>A: signed upload URL
