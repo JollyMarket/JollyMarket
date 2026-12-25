@@ -90,7 +90,7 @@ Invariants (asserted in `supabase/tests/money.test.ts`):
 | `add_resolution_evidence(market, path, …)` | resolve rule, open markets | evidence row for an uploaded file; until recorded, the uploader may delete the object (`evidence_delete_orphan` policy), after that it is immutable |
 | `can_resolve_market(market)` / `can_resolve_in_jolly(jolly)` | signed-in user | the resolve rule for one market / for the caller's own markets in a Jolly |
 | `create_agent_key(jolly, name, expires_at)` / `revoke_agent_key(id)` | Jolly creator or maker with `can_resolve` / the holder or Jolly creator | returns the plaintext key once; max 5 live per user per Jolly |
-| `agent_whoami`, `agent_list_markets`, `agent_get_market`, `agent_add_evidence`, `agent_resolve_market` | service role (`mcp`) | key check, then the holder's resolve rule; resolving needs evidence and a write-up |
+| `agent_whoami`, `agent_list_markets`, `agent_list_closed_markets`, `agent_get_market`, `agent_add_evidence`, `agent_resolve_market` | service role (`mcp`) | key check, then the holder's resolve rule; resolving needs evidence and a write-up |
 
 ## Error codes
 

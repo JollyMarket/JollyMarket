@@ -336,6 +336,42 @@ describe("agent RPCs", () => {
     expect(await agent("agent_list_markets", { p_key_hash: emptyKey.hash })).toEqual([]);
   });
 
+  it("list_closed_markets lists resolved and cancelled markets with resolution detail", async () => {
+    const { owner, jolly } = await seedJolly(0);
+    const resolved = await seedMarket(owner, jolly, { p_title: "Resolved" });
+    const cancelled = await seedMarket(owner, jolly, { p_title: "Cancelled" });
+    await seedMarket(owner, jolly, { p_title: "Still open" });
+    const s = await marketState(resolved);
+    await rpc(owner, "resolve_market", { p_market: resolved, p_winning_outcome: s.outcomes[0].id, p_writeup_md: "Yes per BBC." });
+    await rpc(owner, "cancel_market", { p_market: cancelled, p_reason: "question void" });
+
+    const { hash } = await mintKey(owner, jolly);
+    const closed = await agent<
+      {
+        id: string;
+        title: string;
+        status: string;
+        cancel_reason: string | null;
+        resolution: { winning_outcome_id: string; winning_outcome_label: string } | null;
+      }[]
+    >("agent_list_closed_markets", { p_key_hash: hash });
+
+    expect(closed.map((m) => m.id).sort()).toEqual([resolved, cancelled].sort());
+    const byId = new Map(closed.map((m) => [m.id, m]));
+    expect(byId.get(resolved)).toMatchObject({
+      title: "Resolved",
+      status: "resolved",
+      cancel_reason: null,
+      resolution: { winning_outcome_id: s.outcomes[0].id, winning_outcome_label: "Yes" },
+    });
+    expect(byId.get(cancelled)).toMatchObject({
+      title: "Cancelled",
+      status: "cancelled",
+      cancel_reason: "question void",
+      resolution: null,
+    });
+  });
+
   it("validate evidence: source_url scheme and path prefix", async () => {
     const { owner, jolly } = await seedJolly(0);
     const market = await seedMarket(owner, jolly);
